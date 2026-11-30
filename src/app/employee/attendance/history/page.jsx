@@ -1,14 +1,12 @@
 "use client";
 import AdminSummary from "@/components/AdminSummary";
 import { useSession } from "next-auth/react";
-import AttendanceTimeEditor from "@/components/AttendanceTimeEditor";
+import AttendanceTimeEditor, { AttendanceTimeActions } from "@/components/AttendanceTimeEditor";
 import CalendarInput from "@/components/CalendarInput";
 import DataSkeleton from "@/components/DataSkeleton";
 import { formatAttendanceHours } from "@/utils/attendanceHours";
 
 import { useState, useEffect, useMemo } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
 import { attendanceToday, formatAttendanceDate } from "@/utils/attendanceDates.mjs";
 import Link from "next/link";
 import PageHeading from "@/components/PageHeading";
@@ -32,6 +30,7 @@ export default function AttendanceHistoryPage() {
   const [status, setStatus] = useState("all");
   const [refresh, setRefresh] = useState(0);
   const [data, setData] = useState({ records: [], summary: null });
+  const [editingAttendance, setEditingAttendance] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const ranking = useEmployeeRankings(month, refresh);
@@ -88,14 +87,6 @@ export default function AttendanceHistoryPage() {
 
   return (
     <div className={`${styles.container} ${styles.compactHistory}`}>
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        closeOnClick
-        pauseOnHover
-        draggable
-      />
       <div className={styles.headerContent}>
         <PageHeading title="Attendance History" section="YOUR TEAM" />
         <Link data-button="secondary" href="/employee/attendance" className={styles.secondaryButton}>Employee details</Link>
@@ -163,7 +154,7 @@ export default function AttendanceHistoryPage() {
                         <td className={styles.historyTimeCell}>{record.checkIn ? <span className={styles.checkInTime}>{formatTime(record.checkIn)}</span> : "—"}</td>
                         <td className={styles.historyTimeCell}>{record.checkOut ? <span className={styles.checkOutTime}>{formatTime(record.checkOut)}{record.checkOutNextDay && <span className={styles.nextDayMarker}> (+1 day)</span>}</span> : record.checkIn ? <span className={styles.missingBadge}>Missing</span> : "—"}</td>
                         <td className={styles.hoursCell}>{formatAttendanceHours(record.hoursWorked)}</td>
-                        {isAdmin && <td><AttendanceTimeEditor empID={record.empID} day={record} onSaved={() => { setRefresh(value => value + 1); toast.success("Attendance times updated"); }} /></td>}
+                        {isAdmin && <td><AttendanceTimeActions empID={record.empID} day={record} onEdit={setEditingAttendance} /></td>}
                       </tr>
                     ))}</tbody>
                   </table>
@@ -172,6 +163,13 @@ export default function AttendanceHistoryPage() {
             ))}
           </div>
         </>
+      )}
+      {isAdmin && editingAttendance && (
+        <AttendanceTimeEditor
+          {...editingAttendance}
+          onClose={() => setEditingAttendance(null)}
+          onSaved={() => setRefresh((value) => value + 1)}
+        />
       )}
     </div>
   );

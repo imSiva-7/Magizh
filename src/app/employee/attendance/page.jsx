@@ -7,7 +7,7 @@ import {
   formatAttendanceAverage,
   completedAttendanceAverage,
 } from "@/utils/attendanceHours";
-import AttendanceTimeEditor from "@/components/AttendanceTimeEditor";
+import AttendanceTimeEditor, { AttendanceTimeActions } from "@/components/AttendanceTimeEditor";
 import CalendarInput from "@/components/CalendarInput";
 import { attendanceFilename } from "@/utils/attendanceFilename";
 import DataSkeleton from "@/components/DataSkeleton";
@@ -41,6 +41,7 @@ function AttendanceContent() {
   const [employees, setEmployees] = useState([]);
   const [selectedEmpID, setSelectedEmpID] = useState("");
   const [attendanceData, setAttendanceData] = useState(null);
+  const [editingAttendance, setEditingAttendance] = useState(null);
   const [showAdvanceForm, setShowAdvanceForm] = useState(false);
   const [advanceForm, setAdvanceForm] = useState({
     amount: "",
@@ -805,14 +806,10 @@ function AttendanceContent() {
                         {isAdmin && (
                           <td>
                             {day.status === "present" && (
-                              <AttendanceTimeEditor
+                              <AttendanceTimeActions
                                 empID={selectedEmpID}
                                 day={day}
-                                onSaved={() => {
-                                  setAttendanceRefresh((value) => value + 1);
-                                  ranking.retry();
-                                  toast.success("Attendance times updated");
-                                }}
+                                onEdit={setEditingAttendance}
                               />
                             )}
                           </td>
@@ -844,6 +841,16 @@ function AttendanceContent() {
           <div className={styles.emptyIcon}>👥</div>
           <p>Please select an employee to view attendance data</p>
         </div>
+      )}
+      {isAdmin && editingAttendance && (
+        <AttendanceTimeEditor
+          {...editingAttendance}
+          onClose={() => setEditingAttendance(null)}
+          onSaved={() => {
+            setAttendanceRefresh((value) => value + 1);
+            ranking.retry();
+          }}
+        />
       )}
     </div>
   );

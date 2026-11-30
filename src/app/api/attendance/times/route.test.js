@@ -21,20 +21,22 @@ test.each([null, "employee", "dev"])("rejects non-admin %s before DB access", as
   expect((await PATCH(request())).status).toBe(role ? 403 : 401);
   expect(getDatabase).not.toHaveBeenCalled();
 });
-test.each([{ checkOut: "07:00" }, { checkIn: "24:00" }, { date: "2026-02-30" }, { date: "2999-01-01" }, { empID: { $ne: null } }])("rejects invalid correction %j", async value => {
+test.each([{ checkOut: "07:00" }, { checkOut: "08:30:59" }, { checkIn: "24:00" }, { date: "2026-02-30" }, { date: "2999-01-01" }, { empID: { $ne: null } }])("rejects invalid correction %j", async value => {
   expect((await PATCH(request(value))).status).toBe(400);
   expect(updateOne).not.toHaveBeenCalled();
 });
 test("preserves punches and records history while recomputing regular and overtime hours", async () => {
-  expect((await PATCH(request())).status).toBe(200);
+  const response = await PATCH(request({ checkOut: "19:45:59" }));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ checkIn: "08:30:00", checkOut: "19:45:59", hoursWorked: 11.25 });
   const [filter, update] = updateOne.mock.calls[0];
   expect(filter["attendance.2026-01.days.15"]).toEqual({ $eq: previous });
   const day = update.$set["attendance.2026-01.days.15"];
-  expect(day).toMatchObject({ checkIn: "08:30:00", checkOut: "19:45:00", hoursWorked: 11.25, regularHours: 9, overtimeHours: 2.25, punches: previous.punches });
+  expect(day).toMatchObject({ checkIn: "08:30:00", checkOut: "19:45:59", hoursWorked: 11.25, regularHours: 9, overtimeHours: 2.25, punches: previous.punches });
   expect(day.corrections[0]).toMatchObject({ previousCheckIn: "08:00:00", editedBy: "admin@example.test" });
   const merged = mergeDay(day, [{ date: previous.date, time: "20:00:00", deviceId: "clock" }]);
   expect(merged.hoursWorked).toBe(11.25);
-  expect(merged.checkOut).toBe("19:45:00");
+  expect(merged.checkOut).toBe("19:45:59");
   expect(merged.punches).toHaveLength(2);
 });
 test("allows missing checkout with zero hours", async () => {

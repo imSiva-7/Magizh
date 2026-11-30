@@ -22,65 +22,74 @@ function TimePicker({ label, value, onChange, disabled }) {
   </fieldset>;
 }
 
-export default function AttendanceTimeEditor({ empID, day, onSaved }) {
+export function AttendanceTimeActions({ empID, day, onEdit }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const dialogRef = useRef(null), triggerRef = useRef(null);
+  const triggerId = `attendance-actions-${empID}-${day.date}`;
+
+  return <div className={styles.wrapper}>
+    <button id={triggerId} type="button" data-button="icon" aria-label={`Attendance actions for ${empID} on ${day.date}`} aria-expanded={menuOpen} aria-haspopup="true" onClick={() => setMenuOpen(value => !value)}>⋮</button>
+    {menuOpen && <RowActionPopup className={styles.menu} onClose={closeMenu}>
+      <button type="button" onClick={() => onEdit({ empID, day, triggerId })}>Edit times</button>
+    </RowActionPopup>}
+  </div>;
+}
+
+export default function AttendanceTimeEditor({ empID, day, triggerId, onClose, onSaved }) {
+  const dialogRef = useRef(null);
   const titleId = useId();
-  const [open, setOpen] = useState(false);
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [checkOutNextDay, setCheckOutNextDay] = useState(false);
+  const [savedTimes, setSavedTimes] = useState({ checkIn: day.checkIn || "", checkOut: day.checkOut || "" });
+  const [checkIn, setCheckIn] = useState(day.checkIn || "09:00:00");
+  const [checkOut, setCheckOut] = useState(day.checkOut || "");
+  const [checkOutNextDay, setCheckOutNextDay] = useState(day.checkOutNextDay === true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const busy = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    const dialog = dialogRef.current, trigger = triggerRef.current;
+    const dialog = dialogRef.current;
     const overflow = document.body.style.overflow;
     dialog.showModal();
     document.body.style.overflow = "hidden";
     return () => {
       dialog.close();
       document.body.style.overflow = overflow;
-      trigger?.focus({ preventScroll: true });
+      document.getElementById(triggerId)?.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [triggerId]);
   async function save(event) {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current || saved) return;
     busy.current = true; setSaving(true); setError("");
     try {
       const response = await fetch("/api/attendance/times", {
         method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ empID, date: day.date, checkIn, checkOut, checkOutNextDay: Boolean(checkOut) && checkOutNextDay, expectedCheckIn: day.checkIn || "", expectedCheckOut: day.checkOut || "" }),
+        body: JSON.stringify({ empID, date: day.date, checkIn, checkOut, checkOutNextDay: Boolean(checkOut) && checkOutNextDay, expectedCheckIn: savedTimes.checkIn, expectedCheckOut: savedTimes.checkOut }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not save attendance");
-      setOpen(false);
-      await onSaved();
+      setSavedTimes({ checkIn: result.checkIn, checkOut: result.checkOut || "" });
+      setSaved(true);
+      onSaved();
     } catch (cause) { setError(cause.message); }
     finally { busy.current = false; setSaving(false); }
   }
-  return <div className={styles.wrapper}>
-    <button ref={triggerRef} type="button" data-button="icon" aria-label={`Attendance actions for ${empID} on ${day.date}`} aria-expanded={menuOpen} aria-haspopup="true" disabled={saving} onClick={() => setMenuOpen(value => !value)}>⋮</button>
-    {menuOpen && <RowActionPopup className={styles.menu} onClose={closeMenu}>
-      <button type="button" onClick={() => {
-        setCheckOutNextDay(day.checkOutNextDay === true);
-        setCheckIn(day.checkIn || "09:00:00"); setCheckOut(day.checkOut || ""); setError(""); setOpen(true);
-      }}>Edit times</button>
-    </RowActionPopup>}
-    {open && <dialog ref={dialogRef} className={styles.dialog} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy.current) setOpen(false); }}>
-      <form data-entry-form className={styles.form} onSubmit={save} aria-label={`Edit attendance for ${empID} on ${day.date}`}>
-        <div className={styles.heading}><div><h2 id={titleId}>Edit attendance</h2><p>{day.date} · {empID} · IST</p></div><button type="button" data-button="icon" aria-label="Close attendance editor" disabled={saving} onClick={() => setOpen(false)}>×</button></div>
+  return <dialog ref={dialogRef} className={styles.dialog} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy.current) onClose(); }}>
+      <form data-entry-form className={styles.form} onSubmit={save} onChange={() => { setSaved(false); setError(""); }} aria-label={`Edit attendance for ${empID} on ${day.date}`}>
+        <div className={styles.heading}><div><h2 id={titleId}>Edit attendance</h2><p>{day.date} · {empID} · IST</p></div><button type="button" data-button="icon" aria-label="Close attendance editor" disabled={saving} onClick={onClose}>×</button></div>
         <TimePicker label="Check in" value={checkIn} disabled={saving} onChange={setCheckIn} />
-        <label className={styles.checkbox}><input type="checkbox" checked={Boolean(checkOut)} disabled={saving} onChange={event => setCheckOut(event.target.checked ? (day.checkOut || "18:00:00") : "")} />Check out recorded</label>
+        <label className={styles.checkbox}><input type="checkbox" checked={Boolean(checkOut)} disabled={saving} onChange={event => setCheckOut(event.target.checked ? (savedTimes.checkOut || "18:00:00") : "")} />Check out recorded</label>
         {checkOut && <TimePicker label="Check out" value={checkOut} disabled={saving} onChange={setCheckOut} />}
         {checkOut && <label className={styles.checkbox}><input type="checkbox" checked={checkOutNextDay} disabled={saving} onChange={event => setCheckOutNextDay(event.target.checked)} />Checkout is next day (night shift)</label>}
         <small>For shifts crossing midnight, select next day. Shifts up to 24 hours count under the check-in date. Hours and salary update automatically.</small>
         {error && <p role="alert" className={styles.error}>{error}</p>}
-        <div className={styles.actions}><button data-button="secondary" type="button" disabled={saving} onClick={() => setOpen(false)}>Cancel</button><button data-button="primary" disabled={saving}>{saving ? "Saving…" : "Save times"}</button></div>
+        <p role="status" className={styles.status}>{saved && "Attendance times updated"}</p>
+        <div className={styles.actions}>
+          {saved ? <button data-button="primary" type="button" onClick={onClose}>Done</button> : <>
+            <button data-button="secondary" type="button" disabled={saving} onClick={onClose}>Cancel</button>
+            <button data-button="primary" disabled={saving}>{saving ? "Saving…" : "Save times"}</button>
+          </>}
+        </div>
       </form>
-    </dialog>}
-  </div>;
+    </dialog>;
 }

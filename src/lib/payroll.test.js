@@ -5,11 +5,11 @@ function person({ month = "2026-04", leave = 0, workedHours = 252, allowance = 4
   const end = new Date(Date.UTC(year, m, 0)).getUTCDate();
   const start = joiningDate ? Number(joiningDate.slice(8)) : 1;
   const workedDays = end - start + 1 - leave;
-  const totalSeconds = Math.round(workedHours * 3600);
-  const time = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
+  const totalMinutes = Math.round(workedHours * 60);
+  const time = minutes => [Math.floor(minutes / 60), minutes % 60].map(n => String(n).padStart(2, "0")).join(":");
   const days = Object.fromEntries(Array.from({ length: workedDays }, (_, i) => {
-    const seconds = Math.floor(totalSeconds / workedDays) + (i < totalSeconds % workedDays ? 1 : 0);
-    return [String(start + i).padStart(2, "0"), { checkIn: "00:00:00", checkOut: seconds ? time(seconds) : null, hoursWorked: seconds / 3600 }];
+    const minutes = Math.floor(totalMinutes / workedDays) + (i < totalMinutes % workedDays ? 1 : 0);
+    return [String(start + i).padStart(2, "0"), { checkIn: "00:00:00", checkOut: minutes ? time(minutes) : null, hoursWorked: minutes / 60 }];
   }));
   return { salary: 15000, paidLeaveDays: allowance, joiningDate, createdAt, attendance: { [month]: { days } } };
 }
@@ -42,14 +42,17 @@ test.each([["2026-02",28], ["2028-02",29], ["2026-10",31]])("calendar month %s h
   const s = report(person({ month, leave:4, workedHours:count*9-45 }), month);
   expect(s).toMatchObject({ targetHours:count*9, fullSalaryThresholdHours:count*9-45, graceHours:9, grossSalary:15000 });
 });
-test.each([[8.4,true,7500], [8.5,true,7500], [(8*3600+29*60+59)/3600,true,7500]])("midmonth average %s does not override the worked-hours threshold", (average, qualifies, expected) => {
+test.each([[8.4,true,7500], [8.5,true,7500], [509/60,true,7500]])("midmonth average %s does not override the worked-hours threshold", (average, qualifies, expected) => {
   const s=report(person({ joiningDate:"2026-04-16", leave:2, workedHours:13*average }));
   expect(s.graceEligible).toBe(qualifies);
   expect(s.grossSalary).toBe(expected);
   expect(s.salaryCeiling).toBe(7500);
 });
-test("a shortfall one second over nine hours does not qualify", () => {
-  expect(report(person({ leave:4, workedHours:225-1/3600 }))).toMatchObject({ graceHours:0, fullSalaryEligible:false, grossSalary:14499.98 });
+test("punch seconds do not change eligibility and a one-minute shortfall does", () => {
+  const employee = person({ leave:4, workedHours:225 });
+  employee.attendance["2026-04"].days["01"].checkIn = "00:00:59";
+  expect(report(employee)).toMatchObject({ totalHoursWorked:225, fullSalaryEligible:true, grossSalary:15000 });
+  expect(report(person({ leave:4, workedHours:225-1/60 }))).toMatchObject({ graceHours:0, fullSalaryEligible:false, grossSalary:14499.07 });
 });
 test("actual complete times override stale stored hours; incomplete days count zero", () => {
   const p=person({ workedHours:270 });
@@ -96,7 +99,7 @@ test.each([["2026-10",4,234,234], ["2026-10",2,252,252], ["2026-04",4,225,225], 
   expect(s.graceHours).toBeLessThanOrEqual(9);
   expect(s.paidLeavePay).toBe(0);
   expect(s.regularPay+s.gracePay+s.fullSalaryAdjustmentPay+s.paidLeavePay).toBeCloseTo(s.grossSalary,1);
-  const below=report(person({month,allowance,workedHours:hours-1/3600}),month);
+  const below=report(person({month,allowance,workedHours:hours-1/60}),month);
   expect(below.fullSalaryEligible).toBe(false);
   expect(below.grossSalary).toBeLessThan(15000);
 });

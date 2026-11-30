@@ -8,13 +8,14 @@ const attendance = empID => ({ employee: employee(empID), period: { daysInPeriod
 for (const history of [false, true]) {
   test(`admin edits attendance times on mobile ${history ? "history" : "details"}`, async ({ page }) => {
     let day = { date: "2026-01-15", checkIn: "08:00:00", checkOut: "16:00:00", hoursWorked: 8, status: "present", empID: "EMP001", name: "Anitha" };
-    let saved;
+    const saves = [];
     await page.route("**/api/attendance**", route => {
       const url = new URL(route.request().url());
       if (url.pathname === "/api/attendance/times") {
-        saved = route.request().postDataJSON();
-        day = { ...day, checkIn: saved.checkIn, checkOut: saved.checkOut, hoursWorked: 9 };
-        return route.fulfill({ json: { message: "Updated" } });
+        const saved = route.request().postDataJSON();
+        saves.push(saved);
+        day = { ...day, checkIn: saved.checkIn, checkOut: saved.checkOut, hoursWorked: saves.length === 1 ? 9 : 9.5 };
+        return route.fulfill({ json: { message: "Updated", checkIn: day.checkIn, checkOut: day.checkOut } });
       }
       if (url.pathname === "/api/attendance/history") return route.fulfill({ json: { records: [day], summary: { uniqueEmployees: 1, totalHours: day.hoursWorked } } });
       if (url.pathname === "/api/attendance") return route.fulfill({ json: { ...attendance("EMP001"), attendance: [day] } });
@@ -24,15 +25,24 @@ for (const history of [false, true]) {
     const trigger = page.getByRole("button", { name: /Attendance actions for/ });
     await trigger.click();
     await page.getByRole("button", { name: "Edit times", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Edit attendance", exact: true })).toBeVisible();
-    const form = page.getByRole("form", { name: /Edit attendance/ });
+    const dialog = page.getByRole("dialog", { name: "Edit attendance", exact: true });
+    await expect(dialog).toBeVisible();
+    const form = dialog.getByRole("form", { name: /Edit attendance/ });
     await form.getByLabel("Check in hour", { exact: true }).selectOption("9");
     await form.getByLabel("Check out hour", { exact: true }).selectOption("6");
     await form.getByLabel("Check out AM or PM", { exact: true }).selectOption("PM");
     await form.getByRole("button", { name: "Save times", exact: true }).click();
-    await expect(form).toHaveCount(0);
-    expect(saved).toMatchObject({ empID: "EMP001", date: "2026-01-15", expectedCheckIn: "08:00:00", expectedCheckOut: "16:00:00" });
-    await expect(page.getByRole("cell", { name: "9h 00m", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("status")).toHaveText("Attendance times updated");
+    await expect(page.locator("td").getByText("9h 00m", { exact: true })).toBeVisible();
+    expect(saves[0]).toMatchObject({ empID: "EMP001", date: "2026-01-15", expectedCheckIn: "08:00:00", expectedCheckOut: "16:00:00" });
+
+    await form.getByLabel("Check out minute", { exact: true }).selectOption("30");
+    await form.getByRole("button", { name: "Save times", exact: true }).click();
+    await expect(dialog.getByRole("status")).toHaveText("Attendance times updated");
+    expect(saves[1]).toMatchObject({ expectedCheckIn: "09:00:00", expectedCheckOut: "18:00:00", checkOut: "18:30:00" });
+    await dialog.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("cell", { name: "9h 30m", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

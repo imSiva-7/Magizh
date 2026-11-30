@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { attendanceDayHours } from "../../utils/attendanceHours.js";
 
 const METHODS = { 0: "password", 1: "fingerprint", 2: "card", 15: "face" };
 const MAX_RETRIES = 5;
@@ -65,7 +66,7 @@ export function mergeDay(previous, records) {
   const elapsedSeconds = seconds(last) - seconds(checkIn);
   // A near-repeat stays in the raw log without closing the attendance day.
   const checkOut = elapsedSeconds > DUPLICATE_PUNCH_WINDOW_SECONDS ? last : null;
-  const hours = checkOut ? elapsedSeconds / 3600 : 0;
+  const hours = attendanceDayHours({ checkIn, checkOut });
   return {
     ...previous,
     date: records[0].date,

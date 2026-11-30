@@ -24,4 +24,6 @@
 .checkbox input { width: 20px; height: 20px; accent-color: var(--brand); }
 .form small { color: var(--text-muted); }
 .error { color: #b91c1c; margin: 0; }
+.status { color: var(--brand); margin: 0; }
+.status:empty { position: absolute; }
 .actions { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }

@@ -19,13 +19,14 @@ export async function PATCH(request) {
   const checkIn = normalizeTime(data?.checkIn);
   const checkOut = data?.checkOut === "" ? null : normalizeTime(data?.checkOut);
   const checkOutNextDay = data?.checkOutNextDay === true;
+  const hours = attendanceDayHours({ checkIn, checkOut, checkOutNextDay });
   const calendar = typeof date === "string" ? new Date(`${date}T00:00:00Z`) : null;
   if (typeof empID !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(empID) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !Number.isFinite(calendar?.getTime()) ||
       calendar.toISOString().slice(0, 10) !== date || date > getTodayDate() ||
-      !checkIn || (data.checkOut !== "" && !checkOut) || (data.checkOutNextDay !== undefined && typeof data.checkOutNextDay !== "boolean") || (checkOutNextDay && !checkOut) || (checkOut && attendanceDayHours({ checkIn, checkOut, checkOutNextDay }) === 0) ||
+      !checkIn || (data.checkOut !== "" && !checkOut) || (data.checkOutNextDay !== undefined && typeof data.checkOutNextDay !== "boolean") || (checkOutNextDay && !checkOut) || (checkOut && hours === 0) ||
       typeof expectedCheckIn !== "string" || typeof expectedCheckOut !== "string") {
-    return NextResponse.json({ error: "Enter a valid date and times. Check out must follow check in within 24 hours. Select next day for overnight shifts." }, { status: 400 });
+    return NextResponse.json({ error: "Enter a valid date and times. Check out must be at least one minute after check in and within 24 hours. Select next day for overnight shifts." }, { status: 400 });
   }
   try {
     const db = await getDatabase();
@@ -36,7 +37,6 @@ export async function PATCH(request) {
     if ((previous.checkIn || "") !== expectedCheckIn || (previous.checkOut || "") !== expectedCheckOut) {
       return NextResponse.json({ error: "Attendance changed. Refresh the page before editing again." }, { status: 409 });
     }
-    const hours = attendanceDayHours({ checkIn, checkOut, checkOutNextDay });
     const now = new Date();
     const next = {
       ...previous, checkIn, checkOut, checkOutNextDay,
@@ -54,7 +54,7 @@ export async function PATCH(request) {
     const path = `attendance.${date.slice(0, 7)}.days.${date.slice(8)}`;
     const result = await employees.updateOne({ _id: employee._id, [path]: { $eq: previous } }, { $set: { [path]: next, [`payroll.${date.slice(0, 7)}`]: null, updatedAt: now } });
     if (!result.matchedCount) return NextResponse.json({ error: "Attendance changed. Refresh and try again." }, { status: 409 });
-    return NextResponse.json({ message: "Attendance times updated", hoursWorked: next.hoursWorked });
+    return NextResponse.json({ message: "Attendance times updated", checkIn, checkOut, hoursWorked: next.hoursWorked });
   } catch (error) {
     console.error("Update attendance times failed", error);
     return NextResponse.json({ error: "Could not update attendance times" }, { status: 500 });
