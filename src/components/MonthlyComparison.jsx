@@ -27,7 +27,7 @@ function ComparisonChartPlaceholder() {
       </dl>
       <div className={`${dashboard.chartCanvas} ${styles.placeholderPlot}`} />
       <p className={styles.axisLabel}>&nbsp;</p>
-      <div className={dashboard.chartDetails}>&nbsp;</div>
+      {/* <div className={dashboard.chartDetails}>&nbsp;</div> */}
     </div>
   );
 }
@@ -74,7 +74,7 @@ function ComparisonChartContent({ title, rows, currentEnd, previousEnd }) {
         </ResponsiveContainer>
       </div>
       <p className={styles.axisLabel} data-fade-up="">Day of the month</p>
-      <details className={`${dashboard.chartDetails} ${styles.details}`} data-fade-up="">
+      {/* <details className={`${dashboard.chartDetails} ${styles.details}`} data-fade-up="">
         <summary>View daily totals</summary>
         <div className={dashboard.tableWrapper}>
           <table className={dashboard.chartTable} aria-label={`${title} running totals by day`}>
@@ -88,7 +88,7 @@ function ComparisonChartContent({ title, rows, currentEnd, previousEnd }) {
             ))}</tbody>
           </table>
         </div>
-      </details>
+      </details> */}
     </>
   );
 }

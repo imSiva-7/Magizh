@@ -441,8 +441,7 @@ export default function Home() {
           </div>
         </div>
       )}  */}
- <AdminSummary><div data-fade-up="" className={styles.global_summary_card} hidden={!(supplierData.summary.totalAmount > 0)}>
-      {supplierData.summary.totalAmount > 0 && (
+ <AdminSummary><div data-fade-up="" className={styles.global_summary_card}>
         <div>
           <div className={styles.global_header}>
             <h2 className={styles.global_title}>Suppliers Summary</h2>
@@ -452,7 +451,8 @@ export default function Home() {
                 : "All Time"}
             </span>
           </div>
-          <div className={styles.global_stats_grid}>
+          {supplierData.procurements.length > 0 ? (
+            <div className={styles.global_stats_grid}>
             <StatItem
               label="Milk"
               trend={cardTrends.suppliers.milk}
@@ -477,9 +477,11 @@ export default function Home() {
               value={`₹${formatStat(supplierData.summary.dueAmount)}`}
               colorClass={styles.text_red}
             />
-          </div>
+            </div>
+          ) : (
+            <p>No supplier records for the selected date range.</p>
+          )}
         </div>
-      )}
 
       {supplierDueList.length > 0 && (
         <div >

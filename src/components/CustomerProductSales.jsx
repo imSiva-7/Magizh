@@ -25,10 +25,10 @@ export default function CustomerProductSales({ products }) {
         {metric === "amount" && <span className={styles.quantity}>{quantity(row)} sold</span>}
       </li>)}
     </ul>}
-    {products.length > 0 && <details className={styles.details}><summary>View product data</summary><div className={styles.tableWrapper}><table aria-label="Product quantities and sales for the selected period">
+    {/* {products.length > 0 && <details className={styles.details}><summary>View product data</summary><div className={styles.tableWrapper}><table aria-label="Product quantities and sales for the selected period">
       <thead><tr><th scope="col">Product</th><th scope="col">Sold</th><th scope="col">Sales</th></tr></thead>
       <tbody>{products.map(row => <tr key={row.name}><th scope="row">{row.name}</th><td>{quantity(row)}</td><td>{money(row.amount)}</td></tr>)}</tbody>
-    </table></div></details>}
+    </table></div></details>} */}
   </section>;
 }
 

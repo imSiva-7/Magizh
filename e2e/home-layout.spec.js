@@ -54,6 +54,15 @@ async function mockOverview({ page, context, baseURL }) {
   return goals;
 }
 
+test("overview identifies an empty supplier date range alongside customer activity", async ({ page, context, baseURL }) => {
+  await mockOverview({ page, context, baseURL });
+  await page.route("**/api/supplier/procurement/history?*", route => route.fulfill({ json: [] }));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Suppliers Summary" })).toBeVisible();
+  await expect(page.getByText("No supplier records for the selected date range.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Customers Summary" })).toBeVisible();
+});
+
 test("overview sections align with the header across viewport widths", async ({ page, context, baseURL }) => {
   await mockOverview({ page, context, baseURL });
   await page.goto("/");

@@ -52,16 +52,12 @@ for (const [path, name] of [["/supplier/analytics", "analytics"], ["/supplier", 
     }
     const trend = page.getByRole("region", { name: "Milk collections", exact: true });
     await expect(trend.getByTestId("supplier-trend-chart").locator("svg").first()).toBeVisible();
+    await expect(page.locator("details").filter({ hasText: /View .* chart data/ })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Paid & due", exact: true }).getByTestId("supplier-payments-chart").locator("svg").first()).toBeVisible();
     await page.getByRole("button", { name: "Quality", exact: true }).click();
     await expect(page.getByRole("heading", { name: "FAT & SNF", exact: true })).toBeVisible();
-    await page.getByText("View collection chart data", { exact: true }).click();
-    const table = page.getByRole("table", { name: "Collections and quantity-weighted quality for the selected period" });
-    await expect(table.getByRole("cell", { name: "4.75", exact: true })).toBeVisible();
-    await expect(table.getByRole("cell", { name: "8.75", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Value", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Procurement value", exact: true })).toBeVisible();
-    await page.getByText("View collection chart data", { exact: true }).click();
     const cards = page.getByRole("region", { name: "Procurement value", exact: true }).locator("..");
     await page.evaluate(() => document.activeElement?.blur());
     await page.mouse.move(0, 0);

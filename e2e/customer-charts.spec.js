@@ -26,7 +26,7 @@ async function mockData(page, fail = false) {
     if (url.pathname === "/api/customer") return route.fulfill({ json: url.searchParams.has("customerId") ? customer : [customer] });
     if (url.pathname === "/api/customer/order") return route.fulfill({ json: orders });
     if (url.pathname === "/api/customer/ledger") return route.fulfill({ json: { payments: [{ date: `${today}T04:00:00Z`, amount: 20 }] } });
-    if (url.pathname === "/api/customer/account-summary") return route.fulfill({ json: { paidAmount: 20, dueAmount: 330, customers: [{ id: customer._id, name: customer.customerName, currentDue: 330 }] } });
+    if (url.pathname === "/api/customer/account-summary") return route.fulfill({ json: { totalAmount: 350, paidAmount: 20, dueAmount: 330, customers: [{ id: customer._id, name: customer.customerName, currentDue: 330 }] } });
     const included = (!url.searchParams.get("startDate") || url.searchParams.get("startDate") <= today) && (!url.searchParams.get("endDate") || url.searchParams.get("endDate") >= today);
     if (url.pathname === "/api/customer/order/history") return route.fulfill({ json: { orders: included ? orders : [], summary: included ? { totalAmount: 350, orderCount: 2, paidAmount: 100, dueAmount: 250 } : { totalAmount: 0, orderCount: 0 } } });
     if (url.pathname === "/api/customer/payment-summary") return route.fulfill({ json: { customers: included ? [{ customerId: customer._id, totalOrders: 2, totalAmount: 350, receivedAmount: 20, receiptCount: 1, salesDaily: [{ date: today, totalOrders: 2, totalAmount: 350 }], receiptsDaily: [{ date: today, receivedAmount: 20, receiptCount: 1 }] }] : [] } });
@@ -54,8 +54,7 @@ for (const path of ["/customer", "/customer/analytics", "/customer/order/history
     }
     await expect(page.getByTestId("customer-trend-chart").locator("svg").first()).toBeVisible();
     await expect(page.getByTestId("customer-payments-chart").locator("svg").first()).toBeVisible();
-    await page.getByText("View sales chart data", { exact: true }).click();
-    await expect(page.getByRole("table", { name: "Customer sales for the selected period" }).getByRole("cell", { name: "₹350", exact: true })).toBeVisible();
+    await expect(page.locator("details").filter({ hasText: /View .* chart data/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Orders", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Customer orders", exact: true })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -79,6 +78,8 @@ test("order history keeps period stats alongside analytics and all-time account 
   await mockData(page);
   await page.goto("/customer/order/history");
   const summary = page.getByRole("region", { name: "Summary", exact: false });
+  const allTimeSales = summary.getByText("Sales (all time)", { exact: true }).locator("..");
+  await expect(allTimeSales.getByText("₹350", { exact: true })).toBeVisible();
   await expect(summary.getByText("Paid (all time)", { exact: true }).locator("..")).toContainText("₹20");
   await expect(summary.getByText("Due (current)", { exact: true }).locator("..")).toContainText("₹330");
   await expect(summary.getByText("AOV", { exact: true }).locator("..")).toContainText("₹175");
@@ -111,4 +112,6 @@ test("order history keeps period stats alongside analytics and all-time account 
   await expect(summary.getByText("Paid (all time)", { exact: true }).locator("..")).toContainText("₹20");
   await expect(summary.getByText("Due (current)", { exact: true }).locator("..")).toContainText("₹330");
   await expect(page.getByRole("heading", { name: "No Orders Found", exact: true })).toBeVisible();
+  await expect(summary.getByText("Total Sales", { exact: true }).locator("..").getByText("₹0", { exact: true })).toBeVisible();
+  await expect(allTimeSales.getByText("₹350", { exact: true })).toBeVisible();
 });

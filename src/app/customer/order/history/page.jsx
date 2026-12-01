@@ -395,6 +395,8 @@ function OrderHistoryContent() {
               value={"₹" + formatStat(customerAccounts?.paidAmount || 0)} colorClass={summaryStyles.text_green} />
             <SummaryStat label="Due (current)" metric="Due" hint="All customers"
               value={"₹" + formatStat(customerAccounts?.dueAmount || 0)} colorClass={summaryStyles.text_red} />
+            <SummaryStat label="Sales (all time)" metric="Sales" hint="All customer orders" tone="amount"
+              value={"₹" + formatStat(customerAccounts?.totalAmount || 0)} />
           </div>
         </section></AdminSummary>
       )}
