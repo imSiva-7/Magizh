@@ -1,0 +1,41 @@
+.trigger { flex-shrink: 0; }
+
+.dialog {
+  width: min(38rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop { background: rgb(11 31 24 / 45%); }
+.dialog h2 { margin: 0; }
+.dialog p { margin: 0.5rem 0 1rem; }
+.fields { min-width: 0; border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.75rem; }
+.fields legend { font-weight: 600; }
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.4rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+
+.options input { accent-color: var(--brand); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}

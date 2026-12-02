@@ -54,6 +54,13 @@ async function mockOverview({ page, context, baseURL }) {
   return goals;
 }
 
+test("overview hides the PDF download while export is disabled", async ({ page, context, baseURL }) => {
+  await mockOverview({ page, context, baseURL });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Customers Summary" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download data" })).toHaveCount(0);
+});
+
 test("overview identifies an empty supplier date range alongside customer activity", async ({ page, context, baseURL }) => {
   await mockOverview({ page, context, baseURL });
   await page.route("**/api/supplier/procurement/history?*", route => route.fulfill({ json: [] }));

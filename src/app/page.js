@@ -2,6 +2,7 @@
 import CalendarInput from "@/components/CalendarInput";
 import StatItem from "@/components/SummaryStat";
 import AdminSummary from "@/components/AdminSummary";
+// import OverviewExport from "@/components/OverviewExport";
 import { formatDateForDisplay } from "@/lib/india-date.mjs";
 
 import { formatStat, formatNumberWithCommas } from "@/utils/formatNumberWithComma";
@@ -307,6 +308,7 @@ export default function Home() {
 
       <div className={styles.sectionHeading}>
         <div><span className={styles.eyebrow}>AT A GLANCE</span><h2>Business overview</h2></div>
+        {/* <AdminSummary><OverviewExport /></AdminSummary> */}
       </div>
       {/* <AdminSummary><IntelligenceOverview /></AdminSummary> */}
       <AdminSummary><MonthlyComparison /></AdminSummary>
