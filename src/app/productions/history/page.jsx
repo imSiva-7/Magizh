@@ -1,5 +1,7 @@
 "use client";
 import CalendarInput from "@/components/CalendarInput";
+import ProductionEntryEditor from "@/components/ProductionEntryEditor";
+import { useSession } from "next-auth/react";
 import AdminSummary from "@/components/AdminSummary";
 import DataSkeleton from "@/components/DataSkeleton";
 import { formatDateTimeForDisplay, formatDateForDisplay, formatTimeForDisplay } from "@/lib/india-date.mjs";
@@ -153,12 +155,15 @@ const downloadCSV = (headers, rows, fromDate, toDate) => {
 };
 
 export default function ProductionHistoryPage() {
+  const { data: session } = useSession();
+  const isAdmin = session?.user?.role === "admin";
   // State management
   const [filters, setFilters] = useState({
     fromDate: getCurrentMonthStartDate(),
     toDate: getTodayDate(),
   });
   const [entries, setEntries] = useState([]);
+  const [editingEntry, setEditingEntry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastFetchTime, setLastFetchTime] = useState(null);
@@ -500,6 +505,7 @@ export default function ProductionHistoryPage() {
                   <th scope="col">Cream (Kg)</th>
                   <th scope="col">Ghee (L)</th>
                   <th scope="col">Time</th>
+                  {isAdmin && <th scope="col">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -524,6 +530,9 @@ export default function ProductionHistoryPage() {
                       <td className={styles.createdAtCell}>
                         {rowData.createdAt}
                       </td>
+                      {isAdmin && (
+                        <td><button type="button" data-button="table-text" onClick={() => setEditingEntry(entry)}>Edit</button></td>
+                      )}
                     </tr>
                   );
                 })}
@@ -532,6 +541,17 @@ export default function ProductionHistoryPage() {
           </div>
         )}
       </div>
+      {isAdmin && editingEntry && (
+        <ProductionEntryEditor
+          entry={editingEntry}
+          onClose={() => setEditingEntry(null)}
+          onSaved={(updated) => {
+            setEntries(current => current.map(entry => entry._id === updated._id ? updated : entry));
+            setEditingEntry(null);
+            toast.success("Production entry updated");
+          }}
+        />
+      )}
     </div>
   );
 }

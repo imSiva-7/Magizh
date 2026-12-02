@@ -28,7 +28,7 @@ const changes = [
   ["procurements", procurements, ["PUT", "PATCH", "DELETE"]],
   ["employees", employees, ["PUT", "DELETE"]],
   ["attendance advances", attendance, ["PUT", "DELETE"]],
-  ["production", productions, ["DELETE"]],
+  ["production", productions, ["PATCH", "DELETE"]],
   ["stock adjustments", adjustments, ["POST"]],
   ["minimum stock levels", thresholds, ["PUT"]],
   ["employee migration", migration, ["POST"]],

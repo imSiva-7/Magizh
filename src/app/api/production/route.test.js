@@ -1,4 +1,4 @@
-import { POST, DELETE } from "./route";
+import { POST, PATCH, DELETE } from "./route";
 import getDatabase from "@/database/connectToMongoDB";
 import { ObjectId } from "mongodb";
 
@@ -16,6 +16,11 @@ function database() {
     if(name === "entries") return {
       find:query=>({sort:()=>({toArray:async()=>state.entries.filter(row=>row.date===query.date)})}),
       findOne:async query=>state.entries.find(row=>String(row._id)===String(query._id)),
+      updateOne:async (query, update)=>{
+        const row=state.entries.find(entry=>String(entry._id)===String(query._id));
+        Object.assign(row,update.$set);
+        return {matchedCount:1};
+      },
       insertOne:async row=>{ const _id=new ObjectId(); state.entries.push({...row,_id});return {acknowledged:true,insertedId:_id}; },
       deleteOne:async query=>{ const i=state.entries.findIndex(row=>String(row._id)===String(query._id));if(i<0)return{deletedCount:0};state.entries.splice(i,1);return{deletedCount:1}; },
     };
@@ -84,4 +89,32 @@ test("percentages alone cannot create an empty production record",async()=>{
 });
 test("invalid deletion ID fails before reading the database",async()=>{
  expect((await DELETE(deletion("invalid"))).status).toBe(400);expect(getDatabase).not.toHaveBeenCalled();
+});
+
+test("editing production applies only the stock difference and rejects a stale edit", async () => {
+  const { id } = await (await POST(request({ affectStockValue: true }))).json();
+  const expectedUpdatedAt = mockDb.state().entries[0].updatedAt.toISOString();
+  const edit = { ...deletion(id), json: async () => ({ expectedUpdatedAt, curd_quantity: 6, cream_quantity: 3 }) };
+
+  const response = await PATCH(edit);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ batch: "B311026", curd_quantity: 6, cream_quantity: 3, butter_quantity: 2 });
+  expect(mockDb.state().stock_balance).toMatchObject({ curd: 6, butter: 2, cream: 3 });
+  expect(mockDb.state().stock_ledger.slice(2).map(row => row.quantity)).toEqual([3, -4]);
+  expect((await PATCH(edit)).status).toBe(409);
+  expect(mockDb.state().stock_ledger).toHaveLength(4);
+  expect((await DELETE(deletion(id))).status).toBe(200);
+  expect(mockDb.state().stock_balance).toMatchObject({ curd: 0, butter: 0, cream: 0 });
+});
+
+test("a failed stock update rolls back the production edit", async () => {
+  const { id } = await (await POST(request({ affectStockValue: true }))).json();
+  const expectedUpdatedAt = mockDb.state().entries[0].updatedAt.toISOString();
+  mockDb.failStock();
+
+  const response = await PATCH({ ...deletion(id), json: async () => ({ expectedUpdatedAt, affectStockValue: false }) });
+  expect(response.status).toBe(500);
+  expect(mockDb.state().entries[0]).toMatchObject({ affectStockValue: true, curd_quantity: 10 });
+  expect(mockDb.state().stock_balance).toMatchObject({ curd: 10, butter: 2 });
+  expect(mockDb.state().stock_ledger).toHaveLength(2);
 });

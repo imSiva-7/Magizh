@@ -44,6 +44,33 @@ async function setup(page, context, baseURL) {
   });
 }
 
+for (const path of ["/productions", "/productions/history"]) {
+  test(`${path} can edit an existing production entry`, async ({ page, context, baseURL }) => {
+    await setup(page, context, baseURL);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const entry = { _id: id, date, batch: "B181026", curd_quantity: 10, affectStockValue: true, updatedAt: `${date}T06:00:00.000Z` };
+    const endpoint = path.endsWith("history") ? "**/api/production/history?*" : "**/api/production";
+    await page.route(endpoint, route => route.fulfill({ json: [entry] }));
+    await page.route(`**/api/production?id=${id}`, async route => {
+      expect(route.request().method()).toBe("PATCH");
+      expect(route.request().postDataJSON()).toMatchObject({ curd_quantity: "12.5", affectStockValue: true, expectedUpdatedAt: entry.updatedAt });
+      await route.fulfill({ json: { ...entry, curd_quantity: 12.5 } });
+    });
+    await page.goto(path);
+    const edit = page.getByRole("button", { name: "Edit", exact: true });
+    await edit.click();
+    const editor = page.getByRole("dialog", { name: "Edit production entry" });
+    await expect(editor.getByLabel("Curd (kg)", { exact: true })).toHaveValue("10");
+    await editor.getByRole("button", { name: "Cancel" }).click();
+    await expect(editor).toHaveCount(0);
+    await edit.click();
+    await editor.getByLabel("Curd (kg)", { exact: true }).fill("12.5");
+    await editor.getByRole("button", { name: "Save changes" }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(page.getByRole("row").filter({ hasText: entry.batch }).getByRole("cell", { name: "12.5", exact: true })).toBeVisible();
+  });
+}
+
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390]]) {
   test(`long names, large totals, and entry controls fit ${width}x${height}`, async ({ page, context, baseURL }) => {
     await setup(page, context, baseURL);

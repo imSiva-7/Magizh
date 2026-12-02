@@ -1,6 +1,7 @@
 "use client";
 import { QUANTITY_LIMIT, QUANTITY_LIMIT_MESSAGE } from "@/lib/record-limits.mjs";
 import CalendarInput from "@/components/CalendarInput";
+import ProductionEntryEditor from "@/components/ProductionEntryEditor";
 import ConfirmDeleteButton from "@/components/ConfirmDeleteButton";
 import { startDeleteToast } from "@/lib/delete-toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
@@ -49,7 +50,7 @@ const ProductionFormInput = ({
   </div>
 );
 
-const ProductionTableRow = ({ entry, onDelete, isAdmin, confirmingDelete, onCancelDelete }) => {
+const ProductionTableRow = ({ entry, onEdit, onDelete, isAdmin, confirmingDelete, onCancelDelete }) => {
   const formatValue = (value, minimumFractionDigits = 0) => {
     if (value === null || value === undefined || value === "" || value === 0)
       return "-";
@@ -76,6 +77,7 @@ const ProductionTableRow = ({ entry, onDelete, isAdmin, confirmingDelete, onCanc
       <td>{formatValue(entry.ghee_quantity)}</td>
       {isAdmin && (
         <td>
+          <button type="button" data-button="table-text" onClick={() => onEdit(entry)}>Edit</button>
           <ConfirmDeleteButton
             confirming={confirmingDelete}
             onCancel={onCancelDelete}
@@ -98,6 +100,7 @@ export default function ProductionPage() {
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [entries, setEntries] = useState([]);
+  const [editingEntry, setEditingEntry] = useState(null);
   const { pendingIds, scheduleDelete } = useUndoDelete();
   const visibleEntries = entries.filter((entry) => !pendingIds.has(entry._id));
   const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
@@ -461,6 +464,7 @@ export default function ProductionPage() {
                     <ProductionTableRow
                       key={item._id}
                       entry={item}
+                      onEdit={setEditingEntry}
                       onDelete={handleDelete}
                       onCancelDelete={() => setConfirmingDeleteId(null)}
                       confirmingDelete={confirmingDeleteId === item._id}
@@ -473,6 +477,17 @@ export default function ProductionPage() {
           </>
         )}
       </div>
+      {isAdmin && editingEntry && (
+        <ProductionEntryEditor
+          entry={editingEntry}
+          onClose={() => setEditingEntry(null)}
+          onSaved={(updated) => {
+            setEntries(current => current.map(entry => entry._id === updated._id ? updated : entry));
+            setEditingEntry(null);
+            toast.success("Production entry updated");
+          }}
+        />
+      )}
     </div>
   );
 }

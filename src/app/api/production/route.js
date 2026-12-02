@@ -20,6 +20,10 @@ const VALID_PRODUCTS = [
 ];
 
 const PERCENTAGE_FIELDS = ["fat", "snf"];
+const productionFields = VALID_PRODUCTS.map(product => {
+  const percentage = PERCENTAGE_FIELDS.includes(product);
+  return { key: `${product}_${percentage ? "percentage" : "quantity"}`, percentage };
+});
 
 const METHOD_NAMES = {
   GET: "GET /api/production",
@@ -78,6 +82,20 @@ const validatePercentageFields = (data) => {
   }
   return errors.length > 0 ? errors.join(", ") : null;
 };
+
+function validateProductionValues(data) {
+  if (data.affectStockValue !== undefined && typeof data.affectStockValue !== "boolean") {
+    return "Affect stock must be true or false";
+  }
+  for (const { key, percentage } of productionFields) {
+    const value = data[key];
+    if (!percentage && Number(value) > QUANTITY_LIMIT) return QUANTITY_LIMIT_MESSAGE;
+    if (value != null && value !== "" && parseQuantity(value, percentage) === null) {
+      return `Invalid ${key}`;
+    }
+  }
+  return validateAtLeastOneProduct(data) || validatePercentageFields(data);
+}
 
 const generateUniqueBatchName = async (db, batch, date) => {
   const existingEntries = await db
@@ -162,20 +180,6 @@ export async function POST(request) {
     const data = await request.json();
     logger(METHOD, "Request received", data);
 
-    if (data.affectStockValue !== undefined && typeof data.affectStockValue !== "boolean") {
-      return NextResponse.json({ error: "Affect stock must be true or false" }, { status: 400 });
-    }
-    for (const product of VALID_PRODUCTS) {
-      const percentage = PERCENTAGE_FIELDS.includes(product);
-      const key = `${product}${percentage ? "_percentage" : "_quantity"}`;
-      if (!percentage && Number(data[key]) > QUANTITY_LIMIT) {
-        return NextResponse.json({ error: QUANTITY_LIMIT_MESSAGE }, { status: 400 });
-      }
-      if (data[key] !== undefined && data[key] !== null && data[key] !== "" && parseQuantity(data[key], percentage) === null) {
-        return NextResponse.json({ error: `Invalid ${key}` }, { status: 400 });
-      }
-    }
-
     // Validation
     const requiredError = validateRequiredFields(data, ["date", "batch"]);
     if (requiredError) {
@@ -183,16 +187,10 @@ export async function POST(request) {
       return NextResponse.json({ error: requiredError }, { status: 400 });
     }
 
-    const productError = validateAtLeastOneProduct(data);
+    const productError = validateProductionValues(data);
     if (productError) {
       logger(METHOD, "Validation failed", productError);
       return NextResponse.json({ error: productError }, { status: 400 });
-    }
-
-    const percentageError = validatePercentageFields(data);
-    if (percentageError) {
-      logger(METHOD, "Validation failed", percentageError);
-      return NextResponse.json({ error: percentageError }, { status: 400 });
     }
 
     const database = await getDatabase();
@@ -219,12 +217,9 @@ export async function POST(request) {
     };
 
     // Add product quantities and percentages
-    VALID_PRODUCTS.forEach((product) => {
-      const isPercentage = PERCENTAGE_FIELDS.includes(product);
-      const suffix = isPercentage ? "_percentage" : "_quantity";
-      const key = `${product}${suffix}`;
-      productionData[key] = parseQuantity(data[key], isPercentage);
-    });
+    for (const { key, percentage } of productionFields) {
+      productionData[key] = parseQuantity(data[key], percentage);
+    }
 
     // Insert into database
     const result = await db.collection("entries").insertOne(productionData);
@@ -294,6 +289,77 @@ export async function POST(request) {
       { error: "Failed to save production entry" },
       { status: 500 }
     );
+  }
+}
+
+export async function PATCH(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id || !ObjectId.isValid(id)) {
+    return NextResponse.json({ error: "Valid entry ID is required" }, { status: 400 });
+  }
+
+  const data = await request.json().catch(() => null);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return NextResponse.json({ error: "Invalid production entry" }, { status: 400 });
+  }
+
+  try {
+    const database = await getDatabase();
+    return await withCustomerTransaction(database, async db => {
+      const entries = db.collection("entries");
+      const _id = new ObjectId(id);
+      const entry = await entries.findOne({ _id });
+      if (!entry) return NextResponse.json({ error: "Entry not found" }, { status: 404 });
+
+      const updatedAt = entry.updatedAt instanceof Date ? entry.updatedAt.toISOString() : entry.updatedAt ?? null;
+      if (data.expectedUpdatedAt !== updatedAt) {
+        return NextResponse.json({ error: "This entry changed. Reload it before editing again." }, { status: 409 });
+      }
+
+      const next = {
+        affectStockValue: Object.hasOwn(data, "affectStockValue") ? data.affectStockValue : entry.affectStockValue === true,
+      };
+      for (const { key } of productionFields) {
+        next[key] = Object.hasOwn(data, key) ? data[key] : entry[key];
+      }
+
+      const error = validateProductionValues(next);
+      if (error) return NextResponse.json({ error }, { status: 400 });
+      for (const { key, percentage } of productionFields) {
+        next[key] = parseQuantity(next[key], percentage);
+      }
+
+      const ledger = [];
+      const deltas = {};
+      next.updatedAt = new Date(Math.max(Date.now(), (Date.parse(updatedAt) || 0) + 1));
+      for (const product of stockFields) {
+        const key = `${product}_quantity`;
+        const previousQuantity = entry.affectStockValue === true ? Number(entry[key]) || 0 : 0;
+        const nextQuantity = next.affectStockValue ? next[key] ?? 0 : 0;
+        const delta = nextQuantity - previousQuantity;
+        if (delta === 0) continue;
+        deltas[product] = delta;
+        ledger.push({
+          type: delta > 0 ? "production" : "reversal",
+          batch: entry.batch,
+          product,
+          quantity: delta,
+          date: entry.date,
+          referenceId: _id,
+          createdAt: next.updatedAt,
+        });
+      }
+
+      await entries.updateOne({ _id }, { $set: next });
+      await applyStockChanges(db, ledger, deltas);
+      return NextResponse.json({ ...entry, ...next });
+    });
+  } catch (error) {
+    logger("PATCH /api/production", "CRITICAL ERROR", error.message);
+    return NextResponse.json({ error: "Failed to update production entry" }, { status: 500 });
   }
 }
 
