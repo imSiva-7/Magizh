@@ -2,6 +2,7 @@
 import CalendarInput from "@/components/CalendarInput";
 import ProductionEntryEditor from "@/components/ProductionEntryEditor";
 import { useSession } from "next-auth/react";
+import { useHistoryDateFilters } from "@/lib/use-history-date-filters";
 import AdminSummary from "@/components/AdminSummary";
 import DataSkeleton from "@/components/DataSkeleton";
 import { formatDateTimeForDisplay, formatDateForDisplay, formatTimeForDisplay } from "@/lib/india-date.mjs";
@@ -158,10 +159,7 @@ export default function ProductionHistoryPage() {
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "admin";
   // State management
-  const [filters, setFilters] = useState({
-    fromDate: getCurrentMonthStartDate(),
-    toDate: getTodayDate(),
-  });
+  const { filters, setFilters, checkInitialRange } = useHistoryDateFilters("fromDate", "toDate");
   const [entries, setEntries] = useState([]);
   const [editingEntry, setEditingEntry] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -197,6 +195,7 @@ export default function ProductionHistoryPage() {
         throw new Error("Invalid response format from server");
       }
 
+      if (checkInitialRange(data.length > 0, controller)) return;
       setEntries(data);
       setLastFetchTime(new Date());
 
@@ -215,7 +214,7 @@ export default function ProductionHistoryPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [filters.fromDate, filters.toDate]);
+  }, [filters.fromDate, filters.toDate, checkInitialRange]);
 
   // Initial data fetch and refetch when filters change
   useEffect(() => {

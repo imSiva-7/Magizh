@@ -22,14 +22,12 @@ import MonthlyGoals from "@/components/MonthlyGoals";
 // import IntelligenceOverview from "@/components/intelligence/IntelligenceOverview";
 import { customerDaily } from "@/lib/customer-charts";
 import { procurementDaily } from "@/lib/supplier-charts";
+import { useHistoryDateFilters } from "@/lib/use-history-date-filters";
 
 export default function Home() {
   const { data: session, status } = useSession();
 
-  const [filters, setFilters] = useState({
-    startDate: getCurrentMonthStartDate(),
-    endDate: getTodayDate(),
-  });
+  const { filters, setFilters, checkInitialRange } = useHistoryDateFilters();
 
   const [customerData, setCustomerData] = useState({
     orders: [],
@@ -82,9 +80,16 @@ export default function Home() {
         }
         const customerJson = await customerRes.json();
         const customerPaymentJson = await customerPaymentRes.json();
+        const supplierJson = await supplierRes.json();
+        if (controller.signal.aborted) return;
+        const orders = customerJson.orders || [];
+        const procurements = Array.isArray(supplierJson)
+          ? supplierJson
+          : supplierJson.procurements || supplierJson.data || [];
+        if (checkInitialRange(orders.length > 0 || procurements.length > 0, controller)) return;
         setCustomerAccounts(customerPaymentJson);
         setCustomerData({
-          orders: customerJson.orders || [],
+          orders,
           summary: customerJson.summary || {
             orderCount: 0,
             totalAmount: 0,
@@ -93,8 +98,6 @@ export default function Home() {
           },
         });
 
-        let supplierJson = {};
-        let procurements = [];
         let supplierSummary = {
           totalMilk: 0,
           totalAmount: 0,
@@ -102,9 +105,7 @@ export default function Home() {
           dueAmount: 0,
         };
         if (supplierRes.ok) {
-          supplierJson = await supplierRes.json();
           if (Array.isArray(supplierJson)) {
-            procurements = supplierJson;
             supplierSummary = procurements.reduce(
               (acc, p) => {
                 const amt = p.totalAmount || 0;
@@ -117,10 +118,7 @@ export default function Home() {
               { totalMilk: 0, totalAmount: 0, paidAmount: 0, dueAmount: 0 },
             );
           } else if (supplierJson.procurements) {
-            procurements = supplierJson.procurements;
             supplierSummary = supplierJson.summary || supplierSummary;
-          } else {
-            procurements = supplierJson.data || [];
           }
         }
         setSupplierData({ procurements, summary: supplierSummary });
@@ -168,7 +166,7 @@ export default function Home() {
     };
     fetchData();
     return () => controller.abort();
-  }, [filters]);
+  }, [filters, checkInitialRange]);
 
   const customerDueList = customerAccounts.customers;
 

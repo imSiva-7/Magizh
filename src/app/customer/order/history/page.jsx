@@ -10,6 +10,7 @@ import { formatStat } from "@/utils/formatNumberWithComma";
 import NewCustomerOrder from "@/components/NewCustomerOrder";
 import Gstr1Export from "@/components/Gstr1Export";
 import { useEntryForm } from "@/lib/use-entry-form";
+import { useHistoryDateFilters } from "@/lib/use-history-date-filters";
 
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { ToastContainer, toast } from "react-toastify";
@@ -102,10 +103,7 @@ function OrderHistoryContent() {
   const dailyOrders = useMemo(() => customerDaily(data.orders), [data.orders]);
   const orderCount = data.summary?.orderCount || 0;
   const totalSales = data.summary?.totalAmount || 0;
-  const [filters, setFilters] = useState({
-    startDate: getCurrentMonthStartDate(),
-    endDate: getTodayDate(),
-  });
+  const { filters, setFilters, checkInitialRange } = useHistoryDateFilters();
   const [savingCommentId, setSavingCommentId] = useState(null);
   const [showNewOrder, setShowNewOrder] = useEntryForm();
   const [showGstExport, setShowGstExport] = useState(false);
@@ -138,6 +136,7 @@ function OrderHistoryContent() {
         throw new Error("History could not be loaded. Please retry.");
       const [json, totals] = await Promise.all([res.json(), accounts?.json()]);
       if (controller.signal.aborted) return;
+      if (checkInitialRange(Boolean(json.orders?.length), controller)) return;
       setData(json);
       setCustomerAccounts(totals);
     } catch (err) {
@@ -149,7 +148,7 @@ function OrderHistoryContent() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [filters, canViewSummary]);
+  }, [filters, canViewSummary, checkInitialRange]);
 
   useEffect(() => {
     fetchHistory();

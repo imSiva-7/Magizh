@@ -34,6 +34,7 @@ import {
 } from "@/utils/formatNumberWithComma";
 import { exportToCSV, exportToPDF } from "@/utils/exportUtils";
 import { getProcurementSummary } from "@/utils/procurementSummary";
+import { useHistoryDateFilters } from "@/lib/use-history-date-filters";
 import Link from "next/link";
 
 const INITIAL_FILTERS = {
@@ -133,7 +134,7 @@ const FormInput = ({ label, error, required, readOnly, ...props }) => {
 // ========== MAIN COMPONENT ==========
 function ProcurementHistoryContent() {
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const { filters, setFilters, checkInitialRange } = useHistoryDateFilters();
   const [procurementData, setProcurementData] = useState([]);
   const [lastFetchTime, setLastFetchTime] = useState(null);
   const [loadError, setLoadError] = useState("");
@@ -196,6 +197,7 @@ function ProcurementHistoryContent() {
       const responseData = Array.isArray(data) ? data : data.data || data;
 
       if (Array.isArray(responseData)) {
+        if (checkInitialRange(responseData.length > 0, controller)) return;
         setProcurementData(responseData);
         setLastFetchTime(new Date());
       } else {
@@ -210,7 +212,7 @@ function ProcurementHistoryContent() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [filters]);
+  }, [filters, checkInitialRange]);
 
   useEffect(() => {
     fetchAllData();

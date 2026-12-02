@@ -28,6 +28,11 @@ export function getPreviousMonthDate(now = new Date()) {
   const lastDay = new Date(Date.UTC(year, currentMonth - 1, 0));
   return `${lastDay.getUTCFullYear()}-${String(lastDay.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(day, lastDay.getUTCDate())).padStart(2, "0")}`;
 }
+export function getPreviousMonthRange(now = new Date()) {
+  const [year, currentMonth] = getTodayDate(now).split("-").map(Number);
+  const endDate = new Date(Date.UTC(year, currentMonth - 1, 0)).toISOString().slice(0, 10);
+  return { startDate: `${endDate.slice(0, 7)}-01`, endDate };
+}
 export function formatDateForDisplay(value) {
   if (value === undefined || value === null || value === "") return "";
   const key = getTodayDate(value);

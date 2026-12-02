@@ -28,6 +28,7 @@ async function setup(page, context, baseURL) {
     if (path === "/api/customer") json = url.searchParams.has("customerId") ? customer : [customer];
     if (path === "/api/customer/order") json = [order];
     if (path === "/api/customer/order/history") json = { orders: [order], summary: { orderCount: 1, totalAmount: order.totalAmount } };
+    if (path === "/api/customer/account-summary") json = { paidAmount: 0, dueAmount: 0, customers: [] };
     if (path === "/api/customer/payment-summary") json = { customers: [{ customerId: id, totalOrders: 1, totalAmount: order.totalAmount, receivedAmount: 100, receiptCount: 1, salesDaily: [{ date, totalOrders: 1, totalAmount: order.totalAmount }], receiptsDaily: [{ date, receivedAmount: 100 }] }] };
     if (path === "/api/customer/total_orders") json = { totalOrders: 1, totalAmount: order.totalAmount, paidAmount: 100, dueAmount: order.totalAmount - 100 };
     if (path === "/api/customer/ledger") json = { payments: [] };
@@ -41,6 +42,42 @@ async function setup(page, context, baseURL) {
     if (path === "/api/production/history") json = [{ _id: "production", date, batch: "AM", milk_quantity: 123456.75, fat_percentage: 3.5, snf_percentage: 8.5 }];
     if (path.startsWith("/api/analytics/")) json = analytics;
     return route.fulfill({ json });
+  });
+}
+
+for (const { path, from, to, emptyHeading } of [
+  { path: "/", from: "#start-date", to: "#end-date", emptyHeading: "No activity in this date range" },
+  { path: "/customer/order/history", from: "#order-history-from", to: "#order-history-to", emptyHeading: "No Orders Found" },
+  { path: "/supplier/procurement/history", from: "#startDate", to: "#endDate", emptyHeading: "No Records Found" },
+  { path: "/productions/history", from: "#fromDate", to: "#toDate", emptyHeading: "No Production Data Found" },
+]) {
+  test(`${path} falls back one month on load and respects a manually selected empty range`, async ({ page, context, baseURL }) => {
+    await setup(page, context, baseURL);
+    const previous = "2026-09-01";
+    await page.route(/\/api\/(customer\/order|supplier\/procurement|production)\/history\?/, route => {
+      const url = new URL(route.request().url());
+      const hasRecords = (url.searchParams.get("startDate") ?? url.searchParams.get("fromDate")) === previous;
+      if (url.pathname.includes("/customer/")) {
+        return route.fulfill({ json: { orders: hasRecords ? [{ ...order, date: previous }] : [], summary: { orderCount: hasRecords ? 1 : 0, totalAmount: hasRecords ? order.totalAmount : 0 } } });
+      }
+      if (url.pathname.includes("/supplier/")) {
+        return route.fulfill({ json: hasRecords ? [{ ...procurement, date: previous }] : [] });
+      }
+      return route.fulfill({ json: hasRecords ? [{ _id: "production", date: previous, batch: "September batch", milk_quantity: 12 }] : [] });
+    });
+
+    await page.goto(path);
+    const start = page.locator(from);
+    await expect(start).toHaveValue(previous);
+    await expect(page.locator(to)).toHaveValue("2026-09-30");
+    if (path === "/") {
+      await expect(page.getByRole("heading", { name: "Suppliers Summary" })).toBeVisible();
+    } else {
+      await expect(page.getByRole("table").first().getByRole("row").nth(1)).toBeVisible();
+    }
+    await start.fill("2026-09-02");
+    await expect(page.getByRole("heading", { name: emptyHeading, exact: true })).toBeVisible();
+    await expect(start).toHaveValue("2026-09-02");
   });
 }
 

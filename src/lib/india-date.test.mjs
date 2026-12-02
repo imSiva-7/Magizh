@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getTodayDate, getCurrentMonthStartDate, getPreviousMonthDate, formatDateForDisplay, formatDateTimeForDisplay, month, getIndiaTimePeriod } from "./india-date.mjs";
+import { getTodayDate, getCurrentMonthStartDate, getPreviousMonthDate, getPreviousMonthRange, formatDateForDisplay, formatDateTimeForDisplay, month, getIndiaTimePeriod } from "./india-date.mjs";
 
 test("IST calendar and display dates stay consistent across device time zones", () => {
   const original = process.env.TZ;
@@ -33,4 +33,9 @@ test("month navigation clamps month-end days and invalid dates stay invalid", ()
   assert.equal(formatDateForDisplay("2026-02-30"), "—");
   assert.equal(formatDateForDisplay("invalid"), "—");
   assert.equal(formatDateForDisplay(null), "");
+});
+
+test("the previous month range uses full calendar months in India time", () => {
+  assert.deepEqual(getPreviousMonthRange("2024-03-01"), { startDate: "2024-02-01", endDate: "2024-02-29" });
+  assert.deepEqual(getPreviousMonthRange("2026-12-31T18:30:00Z"), { startDate: "2026-12-01", endDate: "2026-12-31" });
 });
