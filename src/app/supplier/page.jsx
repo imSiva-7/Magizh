@@ -1019,12 +1019,12 @@ export default function Supplier() {
                       )}
                     </td>
                     <td className={styles.typeCell}>
-                      <CategoryBadge kind="supplier" value={item.supplierType} fallback="-" />
+                      <CategoryBadge kind="supplier" value={item.supplierType} fallback="-" textOnly />
                     </td>
                     <td className={styles.tsRateCell}>
                       <CategoryBadge kind="rate" value={item.supplierCustomRate
                         ? `Rs: ${item.supplierCustomRate}`
-                        : formatTSRate(item.supplierTSRate)} />
+                        : formatTSRate(item.supplierTSRate)} textOnly={!item.supplierCustomRate} />
                     </td>
                     <td
                       className={styles.phoneCell}
@@ -1044,7 +1044,7 @@ export default function Supplier() {
                     {isAdmin && (
                       <td className={styles.actionsCell}>
                         <div className={styles.actionMenuWrapper}>
-                          <button data-button="icon"
+                          <button data-button="row-action"
                             className={styles.actionMenuButton}
                             onClick={() =>
                               setOpenActionMenuId(

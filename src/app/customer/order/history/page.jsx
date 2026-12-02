@@ -286,141 +286,229 @@ function OrderHistoryContent() {
   return (
     <div className={styles.page_container}>
       <ToastContainer position="top-right" autoClose={3000} />
-      {["admin", "dev", "employee"].includes(session?.user?.role) && !showNewOrder && <button ref={newOrderButtonRef} data-button="primary" data-button-placement="floating" type="button" className={styles.new_order_button} aria-controls="new-customer-order" aria-expanded={showNewOrder} onClick={() => setShowNewOrder(true)}><span aria-hidden="true">+</span> New order</button>}
+      {["admin", "dev", "employee"].includes(session?.user?.role) &&
+        !showNewOrder && (
+          <button
+            ref={newOrderButtonRef}
+            data-button="primary"
+            data-button-placement="floating"
+            type="button"
+            className={styles.new_order_button}
+            aria-controls="new-customer-order"
+            aria-expanded={showNewOrder}
+            onClick={() => setShowNewOrder(true)}
+          >
+            <span aria-hidden="true">+</span> New order
+          </button>
+        )}
 
       {/* Header */}
       <div className={styles.page_header}>
         <h1 className={styles.page_title}>Order History</h1>
       </div>
 
-      {showNewOrder && <NewCustomerOrder onClose={closeNewOrder} onCreated={handleOrderCreated} />}
+      {showNewOrder && (
+        <NewCustomerOrder
+          onClose={closeNewOrder}
+          onCreated={handleOrderCreated}
+        />
+      )}
       {/* {["admin", "dev", "employee"].includes(session?.user?.role) && <button data-button="secondary" type="button" aria-expanded={showGstExport} onClick={() => setShowGstExport(value => !value)}>Export GSTR-1 JSON</button>}
       {showGstExport && <Gstr1Export initialMonth={filters.startDate?.slice(0, 7)} onClose={() => setShowGstExport(false)} />} */}
 
       {/* Filter Card */}
-      <AdminSummary><div data-filter="card" className={styles.filter_card}>
-        <div data-filter="title" className={styles.filter_title}>
-          <h2>Filter by Date Range</h2>
-        </div>
-        <div data-filter="content" className={styles.filter_content}>
-          <div data-filter="section" className={styles.date_section}>
-            <div data-filter="grid" className={styles.date_inputs_grid}>
-              <div data-filter="field" className={styles.date_field}>
-                <label
-                  htmlFor="order-history-from"
-                  className={styles.date_label}
+      <AdminSummary>
+        <div data-filter="card" className={styles.filter_card}>
+          <div data-filter="title" className={styles.filter_title}>
+            <h2>Filter by Date Range</h2>
+          </div>
+          <div data-filter="content" className={styles.filter_content}>
+            <div data-filter="section" className={styles.date_section}>
+              <div data-filter="grid" className={styles.date_inputs_grid}>
+                <div data-filter="field" className={styles.date_field}>
+                  <label
+                    htmlFor="order-history-from"
+                    className={styles.date_label}
+                  >
+                    From Date
+                  </label>
+                  <CalendarInput
+                    type="date"
+                    id="order-history-from"
+                    value={filters.startDate}
+                    onChange={(e) =>
+                      setFilters((p) => ({ ...p, startDate: e.target.value }))
+                    }
+                    className={styles.date_input}
+                    max={filters.endDate || getTodayDate()}
+                  />
+                </div>
+                <div data-filter="field" className={styles.date_field}>
+                  <label
+                    htmlFor="order-history-to"
+                    className={styles.date_label}
+                  >
+                    To Date
+                  </label>
+                  <CalendarInput
+                    type="date"
+                    id="order-history-to"
+                    value={filters.endDate}
+                    onChange={(e) =>
+                      setFilters((p) => ({ ...p, endDate: e.target.value }))
+                    }
+                    className={styles.date_input}
+                    min={filters.startDate}
+                    max={getTodayDate()}
+                  />
+                </div>
+              </div>
+            </div>
+            <div data-filter="actions" className={styles.filter_actions}>
+              <div data-filter="buttons" className={styles.filter_buttons}>
+                <button
+                  data-button="secondary"
+                  type="button"
+                  onClick={resetFilters}
+                  className={`${styles.btn} ${styles.btn_primary}`}
                 >
-                  From Date
-                </label>
-                <CalendarInput
-                  type="date"
-                  id="order-history-from"
-                  value={filters.startDate}
-                  onChange={(e) =>
-                    setFilters((p) => ({ ...p, startDate: e.target.value }))
-                  }
-                  className={styles.date_input}
-                  max={filters.endDate || getTodayDate()}
-                />
+                  Reset
+                </button>
+                <button
+                  data-button="secondary"
+                  type="button"
+                  onClick={clearFilters}
+                  className={`${styles.btn} ${styles.btn_secondary}`}
+                  disabled={!filters.startDate && !filters.endDate}
+                >
+                  Clear
+                </button>
+                <button
+                  data-button="secondary"
+                  type="button"
+                  onClick={todayFilter}
+                  className={`${styles.btn} ${styles.btn_primary2}`}
+                >
+                  Today
+                </button>
               </div>
-              <div data-filter="field" className={styles.date_field}>
-                <label htmlFor="order-history-to" className={styles.date_label}>
-                  To Date
-                </label>
-                <CalendarInput
-                  type="date"
-                  id="order-history-to"
-                  value={filters.endDate}
-                  onChange={(e) =>
-                    setFilters((p) => ({ ...p, endDate: e.target.value }))
-                  }
-                  className={styles.date_input}
-                  min={filters.startDate}
-                  max={getTodayDate()}
-                />
-              </div>
-            </div>
-          </div>
-          <div data-filter="actions" className={styles.filter_actions}>
-            <div data-filter="buttons" className={styles.filter_buttons}>
-              <button data-button="secondary"
-                type="button"
-                onClick={resetFilters}
-                className={`${styles.btn} ${styles.btn_primary}`}
-              >
-                Reset
-              </button>
-              <button data-button="secondary"
-                type="button"
-                onClick={clearFilters}
-                className={`${styles.btn} ${styles.btn_secondary}`}
-                disabled={!filters.startDate && !filters.endDate}
-              >
-                Clear
-              </button>
-              <button data-button="secondary"
-                type="button"
-                onClick={todayFilter}
-                className={`${styles.btn} ${styles.btn_primary2}`}
-              >
-                Today
-              </button>
             </div>
           </div>
         </div>
-      </div></AdminSummary>
+      </AdminSummary>
 
       {!loading && !loadError && (
-        <AdminSummary><section data-fade-up=""
-          className={summaryStyles.global_summary_card}
-          aria-labelledby="order-history-summary"
-        >
-          <div className={summaryStyles.global_header}>
-            <h2 id="order-history-summary" className={summaryStyles.global_title}>Customers Summary</h2>
-            <span className={summaryStyles.date_range_badge}>
-              {formatDateForDisplay(filters.startDate) || "Beginning"} to{" "}
-              {formatDateForDisplay(filters.endDate) || "Latest"}
-            </span>
-          </div>
-          <div className={`${summaryStyles.global_stats_grid} ${styles.historyStatsGrid}`}>
-            <SummaryStat label="Orders" hint="Selected dates" value={orderCount}
-              trend={dailyOrders.map(({ date, orders }) => ({ date, value: orders }))} />
-            <SummaryStat label="Total Sales" metric="Sales" hint="Selected dates" tone="amount"
-              value={"₹" + formatStat(totalSales)}
-              trend={dailyOrders.map(({ date, amount }) => ({ date, value: amount }))} />
-            <SummaryStat label="AOV" hint="Average order value · selected dates" tone="amount"
-              value={"₹" + formatStat(orderCount ? totalSales / orderCount : 0)}
-              trend={dailyOrders.map(({ date, amount, orders }) => ({ date, value: orders ? amount / orders : 0 }))} />
-            <SummaryStat label="Paid (all time)" metric="Paid" hint="All customer payments"
-              value={"₹" + formatStat(customerAccounts?.paidAmount || 0)} colorClass={summaryStyles.text_green} />
-            <SummaryStat label="Due (current)" metric="Due" hint="All customers"
-              value={"₹" + formatStat(customerAccounts?.dueAmount || 0)} colorClass={summaryStyles.text_red} />
-            <SummaryStat label="Sales (all time)" metric="Sales" hint="All customer orders" tone="amount"
-              value={"₹" + formatStat(customerAccounts?.totalAmount || 0)} />
-          </div>
-        </section></AdminSummary>
+        <AdminSummary>
+          <section
+            data-fade-up=""
+            className={summaryStyles.global_summary_card}
+            aria-labelledby="order-history-summary"
+          >
+            <div className={summaryStyles.global_header}>
+              <h2
+                id="order-history-summary"
+                className={summaryStyles.global_title}
+              >
+                Customers Summary
+              </h2>
+              <span className={summaryStyles.date_range_badge}>
+                {formatDateForDisplay(filters.startDate) || "Beginning"} to{" "}
+                {formatDateForDisplay(filters.endDate) || "Latest"}
+              </span>
+            </div>
+            <div
+              className={`${summaryStyles.global_stats_grid} ${styles.historyStatsGrid}`}
+            >
+              <SummaryStat
+                label="Orders"
+                hint="Selected dates"
+                value={orderCount}
+                trend={dailyOrders.map(({ date, orders }) => ({
+                  date,
+                  value: orders,
+                }))}
+              />
+              <SummaryStat
+                label="Total Sales"
+                metric="Sales"
+                hint="Selected dates"
+                tone="amount"
+                value={"₹" + formatStat(totalSales)}
+                trend={dailyOrders.map(({ date, amount }) => ({
+                  date,
+                  value: amount,
+                }))}
+              />
+              <SummaryStat
+                label="AOV"
+                hint="Average order value · selected dates"
+                tone="amount"
+                value={
+                  "₹" + formatStat(orderCount ? totalSales / orderCount : 0)
+                }
+                trend={dailyOrders.map(({ date, amount, orders }) => ({
+                  date,
+                  value: orders ? amount / orders : 0,
+                }))}
+              />
+              <SummaryStat
+                label="Sales (all time)"
+                metric="Sales"
+                hint="All customer orders"
+                tone="amount"
+                value={"₹" + formatStat(customerAccounts?.totalAmount || 0)}
+              />
+              <SummaryStat
+                label="Paid (all time)"
+                metric="Paid"
+                hint="All customer payments"
+                value={"₹" + formatStat(customerAccounts?.paidAmount || 0)}
+                colorClass={summaryStyles.text_green}
+              />
+              <SummaryStat
+                label="Due (current)"
+                metric="Due"
+                hint="All customers"
+                value={"₹" + formatStat(customerAccounts?.dueAmount || 0)}
+                colorClass={summaryStyles.text_red}
+              />
+            </div>
+          </section>
+        </AdminSummary>
       )}
 
       {/* Export Section */}
       <section aria-label="Order history analytics">
-        <AdminSummary><CustomerCharts records={data.orders} filters={filters} loading={loading} error={loadError} onRetry={fetchHistory} showProcurementValue /></AdminSummary>
+        <AdminSummary>
+          <CustomerCharts
+            records={data.orders}
+            filters={filters}
+            loading={loading}
+            error={loadError}
+            onRetry={fetchHistory}
+            showProcurementValue
+          />
+        </AdminSummary>
       </section>
 
       {!loading && data.orders.length > 0 && (
-        <AdminSummary><div className={styles.exportSection}>
-          <span className={styles.entryCount}>
-            {data.orders.length} order
-            {data.orders.length !== 1 ? "s" : ""} found
-          </span>
+        <AdminSummary>
+          <div className={styles.exportSection}>
+            <span className={styles.entryCount}>
+              {data.orders.length} order
+              {data.orders.length !== 1 ? "s" : ""} found
+            </span>
 
-          <button data-button="secondary"
-            onClick={() => handleExport("pdf")}
-            className={styles.exportBtn}
-            disabled={!data.orders.length}
-          >
-            Export as PDF
-          </button>
-        </div></AdminSummary>
+            <button
+              data-button="secondary"
+              onClick={() => handleExport("pdf")}
+              className={styles.exportBtn}
+              disabled={!data.orders.length}
+            >
+              Export as PDF
+            </button>
+          </div>
+        </AdminSummary>
       )}
 
       {/* Table */}
@@ -430,13 +518,16 @@ function OrderHistoryContent() {
         ) : loadError ? (
           <div className={styles.empty_state} role="alert">
             <p>{loadError}</p>
-            <AdminSummary><button data-button="secondary"
-              type="button"
-              className={styles.clear_filter_btn}
-              onClick={fetchHistory}
-            >
-              Retry history
-            </button></AdminSummary>
+            <AdminSummary>
+              <button
+                data-button="secondary"
+                type="button"
+                className={styles.clear_filter_btn}
+                onClick={fetchHistory}
+              >
+                Retry history
+              </button>
+            </AdminSummary>
           </div>
         ) : data.orders.length === 0 ? (
           <div data-fade-up="" className={styles.empty_state}>
@@ -445,13 +536,16 @@ function OrderHistoryContent() {
             <p className={styles.empty_message}>
               No orders found for the selected date range.
             </p>
-            <AdminSummary><button data-button="secondary"
-              onClick={clearFilters}
-              className={styles.clear_filter_btn}
-              disabled={loading}
-            >
-              Clear filters
-            </button></AdminSummary>
+            <AdminSummary>
+              <button
+                data-button="secondary"
+                onClick={clearFilters}
+                className={styles.clear_filter_btn}
+                disabled={loading}
+              >
+                Clear filters
+              </button>
+            </AdminSummary>
           </div>
         ) : (
           <div data-fade-up="" className={styles.table_container}>
@@ -462,7 +556,9 @@ function OrderHistoryContent() {
                   <th>Customer</th>
                   <th>Total (₹)</th>
                   <th>Status</th>
-                  <AdminSummary><th>Invoice</th></AdminSummary>
+                  <AdminSummary>
+                    <th>Invoice</th>
+                  </AdminSummary>
                   <th>Comment</th>
                 </tr>
               </thead>
@@ -487,7 +583,11 @@ function OrderHistoryContent() {
                       </Link>
                     </td>
                     <td className={styles.total_cell}>
-                      ₹{formatNumberWithCommas(order.totalAmount).replace(/\.00$/, "")}
+                      ₹
+                      {formatNumberWithCommas(order.totalAmount).replace(
+                        /\.00$/,
+                        "",
+                      )}
                     </td>
                     <td className={styles.status_cell}>
                       <span
@@ -500,21 +600,24 @@ function OrderHistoryContent() {
                         {order.paymentStatus === "Paid" ? "Paid" : "Due"}
                       </span>
                     </td>
-                    <AdminSummary><td className={styles.invoice_cell}>
-                      <button data-button="table-icon"
-                        onClick={() => handleSingleInvoice(order)}
-                        className={styles.export_btn_table}
-                        disabled={loading}
-                        title="Download invoice"
-                      >
-                        <Image
-                          src="/invoice-download.png"
-                          alt="invoice"
-                          width={20}
-                          height={20}
-                        />
-                      </button>
-                    </td></AdminSummary>
+                    <AdminSummary>
+                      <td className={styles.invoice_cell}>
+                        <button
+                          data-button="table-icon"
+                          onClick={() => handleSingleInvoice(order)}
+                          className={styles.export_btn_table}
+                          disabled={loading}
+                          title="Download invoice"
+                        >
+                          <Image
+                            src="/invoice-download.png"
+                            alt="invoice"
+                            width={20}
+                            height={20}
+                          />
+                        </button>
+                      </td>
+                    </AdminSummary>
                     <td className={styles.comment_cell}>
                       <CommentEditor
                         canEdit={session?.user?.role === "admin"}

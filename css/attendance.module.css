@@ -1108,13 +1108,22 @@
 .historyStatAttention > strong { color: #c2410c; }
 .historyDateTitle { margin: 0; color: var(--brand-dark); font-size: 0.95rem; font-weight: 650; }
 .compactHistory .historyGroup:hover { transform: none; box-shadow: var(--shadow-card); }
-.compactHistory .historyGroupHeader { padding: 0.85rem 1.25rem; background: var(--brand-soft); border-bottom: 1px solid var(--border); }
-.compactHistory .historyGroup .attendanceTable { min-width: 760px; table-layout: fixed; width: 100%; }
+.compactHistory .historyGroupHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.85rem 1.25rem;
+  background: var(--brand-soft);
+  border-bottom: 1px solid var(--border);
+}
+.historyDayHours { color: var(--text-secondary); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.compactHistory .historyGroup .attendanceTable { min-width: 0; table-layout: auto; width: 100%; }
 .compactHistory .historyGroup .attendanceTable th { text-transform: none; letter-spacing: 0; font-size: 0.8rem; font-weight: 600; }
-.compactHistory .historyGroup .attendanceTable th:first-child { width: 12rem; }
-.compactHistory .historyGroup .attendanceTable th:nth-child(5) { width: 5rem; }
 .compactHistory .historyGroup .attendanceTable th:not(:first-child),
 .compactHistory .historyGroup .attendanceTable td:not(:first-child) { text-align: right; }
+.compactHistory .historyGroup .attendanceTable :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) { text-align: center; }
 .compactHistory .historyTimeCell { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .compactHistory .hoursCell { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .compactHistory .historyGroup .attendanceTable th, .compactHistory .historyGroup .attendanceTable td { padding: 0.85rem 1rem; }
@@ -1123,14 +1132,12 @@
 .historyEmployeeId { display: block; font-size: 0.7rem; color: var(--text-muted); font-weight: 400; margin-top: 0.2rem; }
 @media (max-width: 1000px) { .historyControls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .historyControlActions { align-self: end; } }
 @media (max-width: 768px) {
-  .compactHistory .historyGroup .attendanceTable { min-width: 0; }
-  .compactHistory .historyGroup .attendanceTable th:first-child { width: 27%; text-align: left; }
-  .compactHistory .historyGroup .attendanceTable th:nth-child(5) { width: 3rem; }
+  .compactHistory .historyGroup .attendanceTable th:first-child { text-align: left; }
   .compactHistory .historyGroup .attendanceTable th, .compactHistory .historyGroup .attendanceTable td { padding: 0.65rem 0.35rem; }
   .compactHistory .historyGroup .attendanceTable :is(th, td):not(:first-child) { text-align: center; }
   .compactHistory .historyGroup .attendanceTable :is(th, td):nth-child(5) { padding-inline: 0.12rem; }
   .compactHistory .historyGroup .attendanceTable th { white-space: normal; }
-  .compactHistory .historyEmployee { max-width: 100%; }
+  .compactHistory .historyEmployee { white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width: 600px) {
   .historyOverview { grid-template-columns: 1fr; gap: 0.6rem; }
@@ -1139,11 +1146,6 @@
   .historyControls .inputGroup:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   .historyControlActions { grid-column: 1 / -1; }
   .historyControlActions button { flex: 1; }
-  .compactHistory .historyGroup .attendanceTable { min-width: 290px; }
-  .compactHistory .historyGroup .attendanceTable th:first-child { width: auto; }
-  .compactHistory .historyGroup .attendanceTable th:nth-child(2),
-  .compactHistory .historyGroup .attendanceTable th:nth-child(3) { width: clamp(3.8rem, 19vw, 7rem); }
-  .compactHistory .historyGroup .attendanceTable th:nth-child(4) { width: clamp(3rem, 14vw, 5rem); }
   .compactHistory .historyGroup .attendanceTable th, .compactHistory .historyGroup .attendanceTable td { padding: 0.45rem 0.2rem; font-size: 0.75rem; }
   .compactHistory .historyGroup :is(.checkInTime, .checkOutTime, .missingBadge) { padding: 0.15rem 0.2rem; font-size: 0.7rem; }
   .compactHistory .nextDayMarker { display: block; font-size: 0.625rem; line-height: 1.2; }

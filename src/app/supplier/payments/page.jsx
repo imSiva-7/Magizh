@@ -585,7 +585,7 @@ export default function Payments() {
                         {supplier.supplierName || "-"}
                       </Link>
                     </h3>
-                    <CategoryBadge kind="supplier" value={supplier.supplierType} />
+                    <CategoryBadge kind="supplier" value={supplier.supplierType} textOnly />
                   </div>
                 </div>
 

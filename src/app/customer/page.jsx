@@ -1,10 +1,10 @@
 "use client";
+import CategoryBadge from "@/components/CategoryBadge";
 import AdminSummary from "@/components/AdminSummary";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { startDeleteToast } from "@/lib/delete-toast";
 import DataSkeleton from "@/components/DataSkeleton";
 import RowActionPopup from "@/components/RowActionPopup";
-import CategoryBadge from "@/components/CategoryBadge";
 import PageHeading from "@/components/PageHeading";
 
 import { useState, useEffect, useCallback, useMemo, useRef, memo } from "react";
@@ -805,7 +805,7 @@ export default function Customer() {
                       </Link>
                     </td>
                     <td className={styles.typeCell}>
-                      <CategoryBadge kind="customer" value={item.customerType} fallback="-" />
+                      <CategoryBadge kind="customer" value={item.customerType} fallback="-" textOnly />
                     </td>
                     <td
                       className={styles.phoneCell}
@@ -840,7 +840,7 @@ export default function Customer() {
                     {isAdmin && (
                       <td className={styles.actionsCell}>
                         <div className={styles.actionMenuWrapper}>
-                          <button data-button="icon"
+                          <button data-button="row-action"
                             className={styles.actionMenuButton}
                             onClick={() =>
                               setOpenActionMenuId(
@@ -874,8 +874,9 @@ export default function Customer() {
                                 className={styles.actionDeleteButton}
                                 disabled={loading || deleteLoading === item._id || Boolean(item.deleteBlockedReason)}
                                 title={item.deleteBlockedReason || "Delete"}
+                                aria-label={item.deleteBlockedReason ? `Delete unavailable: ${item.deleteBlockedReason}` : undefined}
                               >
-                                {item.deleteBlockedReason ? `Delete unavailable: ${item.deleteBlockedReason}` : "Delete"}
+                                Delete
                               </button>
                             </RowActionPopup>
                           )}

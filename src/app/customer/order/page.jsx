@@ -1,4 +1,5 @@
 "use client";
+import CategoryBadge from "@/components/CategoryBadge";
 import { QUANTITY_LIMIT, QUANTITY_LIMIT_MESSAGE } from "@/lib/record-limits.mjs";
 import CalendarInput from "@/components/CalendarInput";
 import ConfirmDeleteButton from "@/components/ConfirmDeleteButton";
@@ -12,7 +13,6 @@ import { formatStat } from "@/utils/formatNumberWithComma";
 import StatTrendBackground from "@/components/StatTrendBackground";
 import trendStyles from "@/css/stat-trend.module.css";
 import { customerAccountTrends } from "@/lib/history-card-trends";
-import CategoryBadge from "@/components/CategoryBadge";
 import CustomerPaymentDialog from "@/components/CustomerPaymentDialog";
 import { averageProductPrice, DAIRY_PRODUCTS } from "@/lib/stock";
 import { customerPricePlaceholder, customerQuantityLabel } from "@/lib/customer-price-placeholder";
@@ -544,7 +544,7 @@ function OrdersContent() {
           <div data-fade-up="" className={styles.header_title}>
             <h1>{data.customer?.customerName}</h1>
             <div className={styles.customer_info_badges}>
-              <CategoryBadge kind="customer" value={data.customer?.customerType} />
+              <CategoryBadge kind="customer" value={data.customer?.customerType} textOnly />
               {data.customer?.customerGST && (
                 <span className={styles.gst_tag}>
                   GST: {data.customer.customerGST}
@@ -842,7 +842,7 @@ function OrdersContent() {
                       {isAdmin && (
                         <td className={styles.actions_cell}>
                           <div className={styles.actionMenuWrapper}>
-                            <button data-button="icon"
+                            <button data-button="row-action"
                               className={styles.actionMenuButton}
                               onClick={() => {
                                 setConfirmingDeleteId(null);

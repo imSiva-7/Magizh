@@ -722,8 +722,8 @@ function AttendanceContent() {
                     <tr>
                       <th>Date</th>
                       <th>Status</th>
-                      <th>Check In (IST)</th>
-                      <th>Check Out (IST)</th>
+                      <th>Check In</th>
+                      <th>Check Out</th>
                       <th>Hours Worked</th>
                       {isAdmin && <th>Actions</th>}
                     </tr>

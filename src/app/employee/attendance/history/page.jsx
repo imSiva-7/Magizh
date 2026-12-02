@@ -14,6 +14,7 @@ import styles from "@/css/attendance.module.css";
 import { useEmployeeRankings, EmployeeLeaderboard } from "@/components/EmployeeRank";
 
 const getCurrentMonth = () => attendanceToday().slice(0, 7);
+const weekdayFormat = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" });
 const formatTime = (time) => {
   if (!time) return "—";
   const [hour, minute] = time.split(":");
@@ -24,6 +25,7 @@ const formatTime = (time) => {
 export default function AttendanceHistoryPage() {
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "admin";
+  const today = attendanceToday();
   const [month, setMonth] = useState(getCurrentMonth);
   const [search, setSearch] = useState("");
   const [searchDebounced, setSearchDebounced] = useState("");
@@ -72,10 +74,19 @@ export default function AttendanceHistoryPage() {
   const groups = useMemo(() => {
     const byDate = new Map();
     for (const record of data.records) {
-      if (!byDate.has(record.date)) byDate.set(record.date, []);
-      byDate.get(record.date).push(record);
+      if (!byDate.has(record.date)) {
+        byDate.set(record.date, {
+          date: record.date,
+          label: `${formatAttendanceDate(record.date)} - ${weekdayFormat.format(new Date(record.date))}`,
+          records: [],
+          totalHours: 0,
+        });
+      }
+      const group = byDate.get(record.date);
+      group.records.push(record);
+      group.totalHours += Number(record.hoursWorked) || 0;
     }
-    return [...byDate.entries()];
+    return [...byDate.values()];
   }, [data.records]);
 
   const reset = () => {
@@ -139,12 +150,17 @@ export default function AttendanceHistoryPage() {
             <div className={`${styles.historyStat} ${data.summary.incompleteCount > 0 ? styles.historyStatAttention : ""}`}><span>Missing checkout</span><strong>{data.summary.incompleteCount || 0}</strong></div>
           </div></AdminSummary>}
           <div data-fade-up="" className={styles.historyGroups}>
-            {groups.map(([date, records]) => (
-              <section key={date} className={styles.historyGroup} aria-label={formatAttendanceDate(date)}>
-                <div className={styles.historyGroupHeader}><h2 className={styles.historyDateTitle}><time dateTime={date}>{formatAttendanceDate(date)}</time></h2></div>
+            {groups.map(({ date, label, records, totalHours }) => (
+              <section key={date} className={styles.historyGroup} aria-labelledby={`attendance-date-${date}`}>
+                <div className={styles.historyGroupHeader}>
+                  <h2 id={`attendance-date-${date}`} className={styles.historyDateTitle}><time dateTime={date}>{label}</time></h2>
+                  {date !== today && (
+                    <span className={styles.historyDayHours}>Total hours: {formatAttendanceHours(totalHours, { zeroLabel: "-" })}</span>
+                  )}
+                </div>
                 <div className={styles.tableWrapper}>
                   <table className={styles.attendanceTable}>
-                    <thead><tr><th scope="col">Employee</th><th scope="col">Check in (IST)</th><th scope="col">Check out (IST)</th><th scope="col">Hours</th>{isAdmin && <th scope="col">Actions</th>}</tr></thead>
+                    <thead><tr><th scope="col">Employee</th><th scope="col">Check in</th><th scope="col">Check out</th><th scope="col">Hours</th>{isAdmin && <th scope="col">Actions</th>}</tr></thead>
                     <tbody>{records.map((record, index) => (
                       <tr key={`${record.empID}-${date}-${index}`}>
                         <td className={styles.nameCell}>
@@ -153,7 +169,7 @@ export default function AttendanceHistoryPage() {
                         </td>
                         <td className={styles.historyTimeCell}>{record.checkIn ? <span className={styles.checkInTime}>{formatTime(record.checkIn)}</span> : "—"}</td>
                         <td className={styles.historyTimeCell}>{record.checkOut ? <span className={styles.checkOutTime}>{formatTime(record.checkOut)}{record.checkOutNextDay && <span className={styles.nextDayMarker}> (+1 day)</span>}</span> : record.checkIn ? <span className={styles.missingBadge}>Missing</span> : "—"}</td>
-                        <td className={styles.hoursCell}>{formatAttendanceHours(record.hoursWorked)}</td>
+                        <td className={styles.hoursCell}>{formatAttendanceHours(record.hoursWorked, { zeroLabel: "-" })}</td>
                         {isAdmin && <td><AttendanceTimeActions empID={record.empID} day={record} onEdit={setEditingAttendance} /></td>}
                       </tr>
                     ))}</tbody>

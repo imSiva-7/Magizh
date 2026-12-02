@@ -378,7 +378,7 @@ export default function ProductionHistoryPage() {
                 className={styles.primaryBtn}
                 aria-label="Reset filters to default"
               >
-                Reset Filters
+                Reset
               </button>
 
               <button data-button="secondary"
@@ -388,7 +388,7 @@ export default function ProductionHistoryPage() {
                 disabled={!filters.fromDate && !filters.toDate}
                 aria-label="Clear all filters"
               >
-                Clear Filters
+                Clear
               </button>
             </div>
           </div>

@@ -1,11 +1,11 @@
 "use client";
+import CategoryBadge from "@/components/CategoryBadge";
 import CalendarInput from "@/components/CalendarInput";
 import AdminSummary from "@/components/AdminSummary";
 
 import DataSkeleton from "@/components/DataSkeleton";
 import { statNumberTone } from "@/lib/stat-number-tone";
 import { formatStat } from "@/utils/formatNumberWithComma";
-import CategoryBadge from "@/components/CategoryBadge";
 import CustomerLeaderboard from "@/components/CustomerLeaderboard";
 
 import CustomerPaymentDialog from "@/components/CustomerPaymentDialog";
@@ -533,7 +533,7 @@ export default function CustomerPayments() {
                     >
                       {customer.customerName || "-"}
                     </Link>
-                    <CategoryBadge kind="customer" value={customer.customerType} />
+                    <CategoryBadge kind="customer" value={customer.customerType} textOnly />
                     {/* <span className={styles.date_range_badge}>{stats.receiptCount ? "Receipts / corrections in period" : "Sales in period"}</span> */}
                   </div>
                   <div className={styles.header_right}>

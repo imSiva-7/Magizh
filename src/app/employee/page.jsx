@@ -819,7 +819,7 @@ export default function Employee() {
                     {isAdmin && (
                       <td className={styles.actionsCell}>
                         <div className={styles.actionMenuWrapper}>
-                          <button data-button="icon"
+                          <button data-button="row-action"
                             className={styles.actionMenuButton}
                             onClick={() => {
                               setConfirmingDeleteId(null);

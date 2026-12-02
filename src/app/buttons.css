@@ -118,9 +118,26 @@
   box-shadow: none;
 }
 
-/* Invoice and comment actions stay plain inside table cells. */
-:root body [data-button][data-button]:is([data-button="table-icon"], [data-button="table-text"]),
-:root body [data-button][data-button]:is([data-button="table-icon"], [data-button="table-text"]):hover:not(:disabled) {
+:root body [data-row-action-popup] {
+  background: var(--surface-muted);
+}
+
+:root body [data-row-action-popup] :is([data-button="menu"], [data-button="menu-danger"]) {
+  border: 0;
+  border-radius: 0;
+}
+
+:root body [data-row-action-popup] :is([data-button="menu"], [data-button="menu-danger"]):not(:hover:not(:disabled)):not([data-confirming-delete]) {
+  background: transparent;
+}
+
+:root body [data-row-action-popup] [data-button]:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Table actions stay plain inside table cells. */
+:root body [data-button][data-button]:is([data-button="table-icon"], [data-button="table-text"], [data-button="row-action"]),
+:root body [data-button][data-button]:is([data-button="table-icon"], [data-button="table-text"], [data-button="row-action"]):hover:not(:disabled) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -129,9 +146,10 @@
   border-radius: 0;
   box-shadow: none;
   transform: none;
-  color: var(--brand);
+  color: var(--table-action-color, var(--brand));
 }
-:root body [data-button="table-icon"][data-button] { width: 44px; height: 44px; min-width: 44px; padding: .5rem; flex-shrink: 0; }
+:root body [data-button]:is([data-button="table-icon"], [data-button="row-action"]) { width: 44px; height: 44px; min-width: 44px; padding: .5rem; flex-shrink: 0; }
+:root body [data-button="row-action"] { --table-action-color: var(--brand-dark); }
 :root body [data-button="table-text"][data-button] { width: auto; padding: .25rem .5rem; }
 
 /* History launchers share a compact shape and remain reachable while scrolling. */

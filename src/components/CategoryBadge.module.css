@@ -23,3 +23,16 @@
 .purple { background: #faf5ff; color: #6b21a8; border-color: #e9d5ff; }
 .rose { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
 .neutral { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+.label {
+  background: transparent;
+  font-family: Georgia, serif;
+  font-size: calc(1em - 1px);
+  font-style: italic;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.label[data-category-label="rate"] {
+  color: #0f766e;
+}

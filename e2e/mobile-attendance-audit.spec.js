@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { loadEnvConfig } from "@next/env";
 import { encode } from "next-auth/jwt";
+import { attendanceToday, formatAttendanceDate } from "../utils/attendanceDates.mjs";
 
 const employee = empID => ({ _id: empID, empID, name: empID === "EMP001" ? "Anitha" : "Bala", salary: 18000 });
 const attendance = empID => ({ employee: employee(empID), period: { daysInPeriod: 30, daysWorked: 20 }, summary: { standardHours: 240, totalHoursWorked: 160, hourlyRate: 75, regularPay: 12000, overtimePay: 0, grossSalary: 12000, totalAdvances: 0, netSalary: 12000 }, advances: [], attendance: [] });
@@ -84,21 +85,31 @@ test("switching employees ignores an older slow attendance response", async ({ p
   await expect(name).not.toContainText("Anitha");
 });
 
-for (const width of [320, 390]) {
+for (const width of [320, 390, 1280]) {
   test(`attendance history fits all columns on a ${width}px screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
+    const today = attendanceToday();
     await page.route("**/api/attendance/history?*", route => route.fulfill({ json: {
       records: [
         { date: "2026-01-15", empID: "EMP001", name: "Mageshwari", checkIn: "23:59:00", checkOut: "06:15:00", checkOutNextDay: true, hoursWorked: 6.27 },
         { date: "2026-01-15", empID: "EMP002", name: "A long employee name", checkIn: "08:44:00", hoursWorked: 0 },
+        { date: today, empID: "EMP001", name: "Mageshwari", checkIn: "08:44:00", hoursWorked: 0 },
       ],
       summary: { uniqueEmployees: 2, totalHours: 6.27, incompleteCount: 1 },
     } }));
     await page.goto("/employee/attendance/history");
-    const day = page.getByRole("region", { name: "15/01/26", exact: true });
+    const day = page.getByRole("region", { name: "15/01/26 - Thursday", exact: true });
+    await expect(day.getByText("Total hours: 6h 16m", { exact: true })).toBeVisible();
+    const currentDay = page.getByRole("region", { name: new RegExp(`^${formatAttendanceDate(today)} - `) });
+    await expect(currentDay.getByRole("table")).toBeVisible();
+    await expect(currentDay.getByText("Total hours:", { exact: false })).toHaveCount(0);
     const table = day.getByRole("table");
     await expect(table.getByRole("columnheader")).toHaveCount(5);
-    await expect(table.getByRole("columnheader", { name: "Check out (IST)", exact: true })).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Check out", exact: true })).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Hours", exact: true })).toHaveCSS("text-align", "center");
+    const zeroHours = table.getByRole("row").filter({ hasText: "EMP002" }).getByRole("cell", { name: "-", exact: true });
+    await expect(zeroHours).toBeVisible();
+    await expect(zeroHours).toHaveCSS("text-align", "center");
     await expect(table.getByText("11:59 PM", { exact: true })).toBeVisible();
     await expect(table.getByText("(+1 day)", { exact: false })).toBeVisible();
     await expect(table.getByText("Missing", { exact: true })).toBeVisible();

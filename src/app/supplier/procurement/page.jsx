@@ -777,12 +777,12 @@ function ProcurementContent() {
             <h1>{data.supplier?.supplierName}</h1>
 
             <div className={styles.supplier_info}>
-              <CategoryBadge kind="supplier" value={data.supplier?.supplierType} />
+              <CategoryBadge kind="supplier" value={data.supplier?.supplierType} textOnly />
 
               {data.supplier?.supplierCustomRate ? (
                 <CategoryBadge kind="rate" value={`Rate: ₹${formatNumberWithCommas(data.supplier.supplierCustomRate, 2)}`} />
               ) : (
-                <CategoryBadge kind="rate" value={`TSR: ${effectiveTSRate.toFixed(0)}`} />
+                <CategoryBadge kind="rate" value={`TSR: ${effectiveTSRate.toFixed(0)}`} textOnly />
               )}
 
               {data.supplier?.isHeadSupplier && (
@@ -1412,7 +1412,7 @@ function ProcurementContent() {
                     {isAdmin && (
                       <td className={styles.actions_cell}>
                         <div className={styles.actionMenuWrapper}>
-                          <button data-button="icon"
+                          <button data-button="row-action"
                             className={styles.actionMenuButton}
                             onClick={() => {
                               setConfirmingDeleteId(null);

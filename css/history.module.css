@@ -117,7 +117,6 @@
 
 .filterActions {
   display: flex;
-  flex-direction: column;
   gap: 1rem;
   padding-top: 1rem;
   border-top: 2px solid var(--border);
@@ -515,10 +514,6 @@
   .dateInputGroup {
     grid-template-columns: 1fr;
     gap: 1rem;
-  }
-
-  .buttonGroup {
-    flex-direction: column;
   }
 
   .primaryBtn,

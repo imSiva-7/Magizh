@@ -2,8 +2,9 @@ function formatMinutes(minutes) {
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
 }
 
-export function formatAttendanceHours(hours) {
-  return formatMinutes(Math.round(Math.max(0, Number(hours) || 0) * 60));
+export function formatAttendanceHours(hours, { zeroLabel = "0h 00m" } = {}) {
+  const minutes = Math.round(Math.max(0, Number(hours) || 0) * 60);
+  return minutes === 0 ? zeroLabel : formatMinutes(minutes);
 }
 
 // An average can contain a partial minute even when each shift uses whole minutes.

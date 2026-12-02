@@ -28,7 +28,7 @@ export function AttendanceTimeActions({ empID, day, onEdit }) {
   const triggerId = `attendance-actions-${empID}-${day.date}`;
 
   return <div className={styles.wrapper}>
-    <button id={triggerId} type="button" data-button="icon" aria-label={`Attendance actions for ${empID} on ${day.date}`} aria-expanded={menuOpen} aria-haspopup="true" onClick={() => setMenuOpen(value => !value)}>⋮</button>
+    <button id={triggerId} type="button" data-button="row-action" aria-label={`Attendance actions for ${empID} on ${day.date}`} aria-expanded={menuOpen} aria-haspopup="true" onClick={() => setMenuOpen(value => !value)}>⋮</button>
     {menuOpen && <RowActionPopup className={styles.menu} onClose={closeMenu}>
       <button type="button" onClick={() => onEdit({ empID, day, triggerId })}>Edit times</button>
     </RowActionPopup>}

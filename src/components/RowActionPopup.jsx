@@ -60,5 +60,5 @@ export default function RowActionPopup({ children, className, onClose }) {
     };
   }, [onClose]);
 
-  return <div ref={popupRef} popover="manual" className={className} onClick={event => { if (event.target.closest("button:not(:disabled)")) onClose(); }} style={{ position: "fixed", inset: "auto", margin: 0, padding: 0, maxWidth: "calc(100vw - 16px)", minWidth: "min(140px, calc(100vw - 16px))", maxHeight: "calc(100dvh - 16px)", overflowY: "auto", animation: "none" }}>{children}</div>;
+  return <div ref={popupRef} popover="manual" data-row-action-popup="" className={className} onClick={event => { if (event.target.closest("button:not(:disabled)")) onClose(); }} style={{ position: "fixed", inset: "auto", margin: 0, padding: 0, maxWidth: "calc(100vw - 16px)", minWidth: "min(140px, calc(100vw - 16px))", maxHeight: "calc(100dvh - 16px)", overflowY: "auto", animation: "none" }}>{children}</div>;
 }
