@@ -1024,7 +1024,7 @@ export default function Supplier() {
                     <td className={styles.tsRateCell}>
                       <CategoryBadge kind="rate" value={item.supplierCustomRate
                         ? `Rs: ${item.supplierCustomRate}`
-                        : formatTSRate(item.supplierTSRate)} textOnly={!item.supplierCustomRate} />
+                        : formatTSRate(item.supplierTSRate)} textOnly />
                     </td>
                     <td
                       className={styles.phoneCell}

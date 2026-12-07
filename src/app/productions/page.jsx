@@ -1,8 +1,7 @@
 "use client";
 import { QUANTITY_LIMIT, QUANTITY_LIMIT_MESSAGE } from "@/lib/record-limits.mjs";
 import CalendarInput from "@/components/CalendarInput";
-import ProductionEntryEditor from "@/components/ProductionEntryEditor";
-import ConfirmDeleteButton from "@/components/ConfirmDeleteButton";
+import ProductionRowActions from "@/components/ProductionRowActions";
 import { startDeleteToast } from "@/lib/delete-toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import DataSkeleton from "@/components/DataSkeleton";
@@ -13,7 +12,7 @@ import PageHeading from "@/components/PageHeading";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useState, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import styles from "@/css/production.module.css";
 import { getTodayDate } from "@/utils/dateUtils.js";
@@ -31,26 +30,30 @@ const ProductionFormInput = ({
   suffix,
   type = "number",
   required = false,
-}) => (
-  <div className={styles.inputGroup}>
-    <label>
-      {label} {suffix && `(${suffix})`}
-    </label>
-    <input
-      type={type}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className={styles.input}
-      min={min}
-      max={max}
-      step={step || "0.01"}
-      required={required}
-    />
-  </div>
-);
+}) => {
+  const id = useId();
+  return (
+    <div className={styles.inputGroup}>
+      <label htmlFor={id}>
+        {label} {suffix && `(${suffix})`}
+      </label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={styles.input}
+        min={min}
+        max={max}
+        step={step || "0.01"}
+        required={required}
+      />
+    </div>
+  );
+};
 
-const ProductionTableRow = ({ entry, onEdit, onDelete, isAdmin, confirmingDelete, onCancelDelete }) => {
+const ProductionTableRow = ({ entry, onEdit, onDelete, isAdmin, disabled }) => {
   const formatValue = (value, minimumFractionDigits = 0) => {
     if (value === null || value === undefined || value === "" || value === 0)
       return "-";
@@ -77,14 +80,11 @@ const ProductionTableRow = ({ entry, onEdit, onDelete, isAdmin, confirmingDelete
       <td>{formatValue(entry.ghee_quantity)}</td>
       {isAdmin && (
         <td>
-          <button type="button" data-button="table-text" onClick={() => onEdit(entry)}>Edit</button>
-          <ConfirmDeleteButton
-            confirming={confirmingDelete}
-            onCancel={onCancelDelete}
-            data-button="danger"
-            onClick={() => onDelete(entry._id)}
-            className={styles.deleteBtn}
-            title={"Delete entry"}
+          <ProductionRowActions
+            batch={entry.batch}
+            onEdit={() => onEdit(entry)}
+            onDelete={() => onDelete(entry._id)}
+            disabled={disabled}
           />
         </td>
       )}
@@ -103,10 +103,10 @@ export default function ProductionPage() {
   const [editingEntry, setEditingEntry] = useState(null);
   const { pendingIds, scheduleDelete } = useUndoDelete();
   const visibleEntries = entries.filter((entry) => !pendingIds.has(entry._id));
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dateStr, setDateStr] = useState(getTodayDate());
-  const [batchNo, setBatchNo] = useState("");
+  const [day, month, year] = formatDateForDisplay(dateStr).split("/");
+  const batchNo = editingEntry?.batch || (dateStr ? `B${day}${month}${year}` : "");
 
   const initialFormState = {
     milk_quantity: "",
@@ -123,6 +123,10 @@ export default function ProductionPage() {
 
   const [formData, setFormData] = useState(initialFormState);
   const lastSubmitTime = useRef(0);
+  const formRef = useRef(null);
+  const createDraft = useRef(null);
+  const editRequestRef = useRef(null);
+  const openRequestedEntry = useEffectEvent(entry => beginEdit(entry));
 
   // ========== EFFECTS ==========
   useEffect(() => {
@@ -130,10 +134,36 @@ export default function ProductionPage() {
   }, []);
 
   useEffect(() => {
-    if (!dateStr) return;
-    const [day, month, year] = formatDateForDisplay(dateStr).split("/");
-    setBatchNo(`B${day}${month}${year}`);
-  }, [dateStr]);
+    if (!editingEntry) return;
+    const form = formRef.current;
+    form?.focus({ preventScroll: true });
+    form?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start",
+    });
+  }, [editingEntry]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("edit");
+    if (!id) return;
+    const controller = new AbortController();
+    editRequestRef.current = controller;
+    (async () => {
+      try {
+        const response = await fetch(`/api/production?id=${encodeURIComponent(id)}`, { signal: controller.signal });
+        const entry = await response.json();
+        if (!response.ok) throw new Error(entry.error || "Could not load production entry");
+        if (!controller.signal.aborted) openRequestedEntry(entry);
+      } catch (cause) {
+        if (!controller.signal.aborted) toast.error(cause.message);
+      } finally {
+        if (editRequestRef.current === controller) editRequestRef.current = null;
+      }
+    })();
+    return () => controller.abort();
+  }, [isAdmin]);
 
   // ========== DATA FETCHING ==========
   const fetchEntries = useCallback(async () => {
@@ -155,6 +185,29 @@ export default function ProductionPage() {
   }, [fetchEntries]);
 
   // ========== FORM HANDLERS ==========
+  function beginEdit(entry) {
+    editRequestRef.current?.abort();
+    if (!createDraft.current) createDraft.current = formData;
+    setFormData({
+      ...Object.fromEntries(Object.keys(initialFormState)
+        .filter(key => key !== "affectStockValue")
+        .map(key => [key, String(entry[key] ?? "")])),
+      affectStockValue: entry.affectStockValue === true,
+    });
+    setEditingEntry(entry);
+  }
+
+  function finishEdit() {
+    setFormData(createDraft.current ?? initialFormState);
+    createDraft.current = null;
+    setEditingEntry(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("edit")) {
+      url.searchParams.delete("edit");
+      window.history.replaceState(null, "", url);
+    }
+  }
+
   const handleInputChange = (field, value) => {
     if (value === "" || /^\d*\.?\d*$/.test(value)) {
       setFormData((prev) => ({ ...prev, [field]: value }));
@@ -204,18 +257,26 @@ export default function ProductionPage() {
     };
 
     try {
-      const response = await fetch("/api/production", {
-        method: "POST",
+      const response = await fetch(editingEntry ? `/api/production?id=${encodeURIComponent(editingEntry._id)}` : "/api/production", {
+        method: editingEntry ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(editingEntry
+          ? { ...payload, expectedUpdatedAt: editingEntry.updatedAt ?? null }
+          : payload),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        toast.success("Entry saved successfully");
-        setFormData(initialFormState);
-        fetchEntries();
+        if (editingEntry) {
+          setEntries(current => current.map(entry => entry._id === data._id ? data : entry));
+          finishEdit();
+          toast.success("Production entry updated");
+        } else {
+          toast.success("Entry saved successfully");
+          setFormData(initialFormState);
+          fetchEntries();
+        }
       } else {
         toast.error(data.error || "Submission failed");
       }
@@ -226,12 +287,7 @@ export default function ProductionPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (confirmingDeleteId !== id) {
-      setConfirmingDeleteId(id);
-      return;
-    }
-    setConfirmingDeleteId(null);
+  const handleDelete = (id) => {
     scheduleDelete(id, "Production entry", async () => {
       const notification = startDeleteToast("Deleting entry…");
       try {
@@ -245,10 +301,6 @@ export default function ProductionPage() {
         notification.error("Error deleting entry");
       }
     });
-  };
-
-  const resetForm = () => {
-    setFormData(initialFormState);
   };
 
   const navigateToHistory = () => {
@@ -268,7 +320,7 @@ export default function ProductionPage() {
 
       {/* Main Form */}
       <div className={styles.mainContent}>
-        <form data-entry-form onSubmit={handleSubmit} className={styles.productionForm}>
+        <form ref={formRef} aria-label="Production entry" tabIndex={-1} data-entry-form onSubmit={handleSubmit} className={styles.productionForm}>
           {/* Date & Batch */}
           <section className={styles.formSection}>
             <div className={styles.dateBatchRow}>
@@ -276,8 +328,9 @@ export default function ProductionPage() {
                 <label>Date</label>
                 <CalendarInput
                   type="date"
-                  value={dateStr}
+                  value={editingEntry?.date ?? dateStr}
                   onChange={(e) => setDateStr(e.target.value)}
+                  readOnly={Boolean(editingEntry)}
                   className={styles.input}
                   required
                   max={getTodayDate()}
@@ -305,7 +358,7 @@ export default function ProductionPage() {
                 value={formData.milk_quantity}
                 onChange={(v) => handleInputChange("milk_quantity", v)}
                 placeholder="400"
-                step="0.1"
+                step="0.01"
               />
               <ProductionFormInput
                 label="Fat Percentage"
@@ -346,7 +399,7 @@ export default function ProductionPage() {
                 value={formData.cream_quantity}
                 onChange={(v) => handleInputChange("cream_quantity", v)}
                 placeholder="50"
-                step="0.1"
+                step="0.01"
               />
               <ProductionFormInput
                 label="Soft Paneer"
@@ -354,7 +407,7 @@ export default function ProductionPage() {
                 value={formData.soft_paneer_quantity}
                 onChange={(v) => handleInputChange("soft_paneer_quantity", v)}
                 placeholder="100"
-                step="0.1"
+                step="0.01"
               />
               <ProductionFormInput
                 label="Premium Paneer"
@@ -364,7 +417,7 @@ export default function ProductionPage() {
                   handleInputChange("premium_paneer_quantity", v)
                 }
                 placeholder="100"
-                step="0.1"
+                step="0.01"
               />
               <ProductionFormInput
                 label="Butter"
@@ -379,7 +432,7 @@ export default function ProductionPage() {
                 value={formData.ghee_quantity}
                 onChange={(v) => handleInputChange("ghee_quantity", v)}
                 placeholder="50"
-                step="0.1"
+                step="0.01"
               />
               <div className={styles.inputGroup}>
                 <label>
@@ -404,12 +457,15 @@ export default function ProductionPage() {
 
           {/* Form Actions */}
           <section className={styles.formActions}>
+            {editingEntry && (
+              <button type="button" data-button="secondary" disabled={isSubmitting} onClick={finishEdit}>Cancel edit</button>
+            )}
             <button data-button="primary"
               type="submit"
               disabled={!batchNo || isSubmitting}
               className={styles.submitBtn}
             >
-              {isSubmitting ? "Submitting..." : "Submit Production"}
+              {isSubmitting ? "Saving…" : editingEntry ? "Update record" : "Submit Production"}
             </button>
           </section>
         </form>
@@ -464,11 +520,10 @@ export default function ProductionPage() {
                     <ProductionTableRow
                       key={item._id}
                       entry={item}
-                      onEdit={setEditingEntry}
+                      onEdit={beginEdit}
                       onDelete={handleDelete}
-                      onCancelDelete={() => setConfirmingDeleteId(null)}
-                      confirmingDelete={confirmingDeleteId === item._id}
                       isAdmin={isAdmin}
+                      disabled={isSubmitting}
                     />
                   ))}
                 </tbody>
@@ -477,17 +532,6 @@ export default function ProductionPage() {
           </>
         )}
       </div>
-      {isAdmin && editingEntry && (
-        <ProductionEntryEditor
-          entry={editingEntry}
-          onClose={() => setEditingEntry(null)}
-          onSaved={(updated) => {
-            setEntries(current => current.map(entry => entry._id === updated._id ? updated : entry));
-            setEditingEntry(null);
-            toast.success("Production entry updated");
-          }}
-        />
-      )}
     </div>
   );
 }

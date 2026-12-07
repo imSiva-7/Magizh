@@ -135,6 +135,17 @@ export async function GET(request) {
 
   try {
     const { searchParams } = new URL(request.url);
+    if (searchParams.has("id")) {
+      const denied = await requireAdmin();
+      if (denied) return denied;
+      const id = searchParams.get("id");
+      if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Valid entry ID is required" }, { status: 400 });
+      const db = await getDatabase();
+      const entry = await db.collection("entries").findOne({ _id: new ObjectId(id) });
+      return entry
+        ? NextResponse.json(entry, { headers: { "Cache-Control": "no-store" } })
+        : NextResponse.json({ error: "Entry not found" }, { status: 404 });
+    }
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
 

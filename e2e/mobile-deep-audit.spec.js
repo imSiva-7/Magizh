@@ -86,24 +86,38 @@ for (const path of ["/productions", "/productions/history"]) {
     await setup(page, context, baseURL);
     await page.setViewportSize({ width: 390, height: 844 });
     const entry = { _id: id, date, batch: "B181026", curd_quantity: 10, affectStockValue: true, updatedAt: `${date}T06:00:00.000Z` };
-    const endpoint = path.endsWith("history") ? "**/api/production/history?*" : "**/api/production";
-    await page.route(endpoint, route => route.fulfill({ json: [entry] }));
+    await page.route("**/api/production/history?*", route => route.fulfill({ json: [entry] }));
+    await page.route("**/api/production", route => route.fulfill({ json: [entry] }));
     await page.route(`**/api/production?id=${id}`, async route => {
+      if (route.request().method() === "GET") return route.fulfill({ json: entry });
       expect(route.request().method()).toBe("PATCH");
-      expect(route.request().postDataJSON()).toMatchObject({ curd_quantity: "12.5", affectStockValue: true, expectedUpdatedAt: entry.updatedAt });
+      expect(route.request().postDataJSON()).toMatchObject({ curd_quantity: 12.5, affectStockValue: true, expectedUpdatedAt: entry.updatedAt });
       await route.fulfill({ json: { ...entry, curd_quantity: 12.5 } });
     });
     await page.goto(path);
-    const edit = page.getByRole("button", { name: "Edit", exact: true });
-    await edit.click();
-    const editor = page.getByRole("dialog", { name: "Edit production entry" });
-    await expect(editor.getByLabel("Curd (kg)", { exact: true })).toHaveValue("10");
-    await editor.getByRole("button", { name: "Cancel" }).click();
-    await expect(editor).toHaveCount(0);
-    await edit.click();
-    await editor.getByLabel("Curd (kg)", { exact: true }).fill("12.5");
-    await editor.getByRole("button", { name: "Save changes" }).click();
-    await expect(editor).toHaveCount(0);
+    const actions = page.getByRole("button", { name: `Actions for ${entry.batch}` });
+    if (path === "/productions") {
+      await actions.click();
+      await page.getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Confirm", exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0);
+    }
+    async function edit() {
+      await actions.click();
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+    }
+    await edit();
+    const form = page.getByRole("form", { name: "Production entry" });
+    const curd = form.getByLabel("Curd (Kg)", { exact: true });
+    await expect(curd).toHaveValue("10");
+    await expect(form).toBeFocused();
+    await form.getByRole("button", { name: "Cancel edit" }).click();
+    await expect(form.getByRole("button", { name: "Submit Production" })).toBeVisible();
+    await edit();
+    await curd.fill("12.5");
+    await form.getByRole("button", { name: "Update record" }).click();
+    await expect(form.getByRole("button", { name: "Submit Production" })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: entry.batch }).getByRole("cell", { name: "12.5", exact: true })).toBeVisible();
   });
 }

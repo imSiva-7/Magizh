@@ -63,6 +63,7 @@
 }
 
 .productionForm {
+  scroll-margin-top: 100px;
   background-color: #ffffff;
   border-radius: 1rem;
   padding: 2rem;
@@ -149,8 +150,7 @@
 .submitBtn,
 .resetBtn,
 .historyBtn,
-.refreshBtn,
-.deleteBtn {
+.refreshBtn {
   padding: 0.75rem 1.5rem;
   border: none;
   border-radius: 0.5rem;
@@ -216,22 +216,6 @@
   background-color: #5583c4;
   transform: translateY(-2px);
   color: white;
-}
-
-.deleteBtn {
-  background-color: #fee2e2;
-  color: #dc2626;
-  padding: 0.5rem 1rem;
-  min-width: auto;
-  font-weight: 500;
-}
-
-.deleteBtn:hover {
-  background-color: #fecaca;
-}
-.deleteBtn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
 }
 
 .recentEntries {
@@ -429,41 +413,8 @@
     font-size: 0.875rem;
   }
 }
-.editDialog {
-  width: min(36rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  padding: 1.25rem;
+.actionMenu {
   border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.editDialog::backdrop {
-  background: rgb(11 31 24 / 45%);
-}
-
-.editFields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 1rem;
-  margin: 1rem 0;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-}
-
-.editFields input[type="number"] {
-  width: 100%;
-  min-height: 44px;
-  padding: 0.4rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-}
-
-.editStock {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  grid-column: 1 / -1;
+  border-radius: 0.6rem;
+  box-shadow: var(--shadow-raised);
 }

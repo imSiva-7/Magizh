@@ -104,6 +104,13 @@ for (const width of [320, 390, 1280]) {
     await expect(currentDay.getByRole("table")).toBeVisible();
     await expect(currentDay.getByText("Total hours:", { exact: false })).toHaveCount(0);
     const table = day.getByRole("table");
+    const columnPositions = table => table.getByRole("columnheader").evaluateAll(headers =>
+      headers.map(header => {
+        const { x, width } = header.getBoundingClientRect();
+        return [x, width];
+      }),
+    );
+    expect(await columnPositions(currentDay.getByRole("table"))).toEqual(await columnPositions(table));
     await expect(table.getByRole("columnheader")).toHaveCount(5);
     await expect(table.getByRole("columnheader", { name: "Check out", exact: true })).toBeVisible();
     await expect(table.getByRole("columnheader", { name: "Hours", exact: true })).toHaveCSS("text-align", "center");

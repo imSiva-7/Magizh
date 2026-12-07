@@ -780,7 +780,7 @@ function ProcurementContent() {
               <CategoryBadge kind="supplier" value={data.supplier?.supplierType} textOnly />
 
               {data.supplier?.supplierCustomRate ? (
-                <CategoryBadge kind="rate" value={`Rate: ₹${formatNumberWithCommas(data.supplier.supplierCustomRate, 2)}`} />
+                <CategoryBadge kind="rate" value={`Rate: ₹${formatNumberWithCommas(data.supplier.supplierCustomRate, 2)}`} textOnly />
               ) : (
                 <CategoryBadge kind="rate" value={`TSR: ${effectiveTSRate.toFixed(0)}`} textOnly />
               )}

@@ -1,4 +1,4 @@
-import { POST, PATCH, DELETE } from "./route";
+import { GET, POST, PATCH, DELETE } from "./route";
 import getDatabase from "@/database/connectToMongoDB";
 import { ObjectId } from "mongodb";
 
@@ -89,6 +89,14 @@ test("percentages alone cannot create an empty production record",async()=>{
 });
 test("invalid deletion ID fails before reading the database",async()=>{
  expect((await DELETE(deletion("invalid"))).status).toBe(400);expect(getDatabase).not.toHaveBeenCalled();
+});
+
+test("loading an entry by ID preserves its version and rejects unknown IDs", async () => {
+  const { id } = await (await POST(request({}))).json();
+  const response = await GET(deletion(id));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ _id: id, updatedAt: expect.any(String), curd_quantity: 10 });
+  expect((await GET(deletion("000000000000000000000000"))).status).toBe(404);
 });
 
 test("editing production applies only the stock difference and rejects a stale edit", async () => {
