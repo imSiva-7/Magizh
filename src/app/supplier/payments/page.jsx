@@ -659,7 +659,7 @@ export default function Payments() {
                   )}
 
                 <div className={styles.table_wrapper}>
-                  <table className={styles.procurement_table}>
+                  <table data-numeric-columns="3 4 5" className={styles.procurement_table}>
                     <thead>
                       <tr className={styles.table_head_row}>
                         <th className={styles.table_header_cell}>Date</th>

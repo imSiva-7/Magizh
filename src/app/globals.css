@@ -205,6 +205,20 @@ input, select, textarea { max-width: 100%; }
 }
 input[type="date"], input[type="number"] { font-variant-numeric: tabular-nums; }
 table { font-variant-numeric: tabular-nums; }
+/* Align numeric headers and values without affecting text columns or full-width rows. */
+:root body :is(th, td)[data-numeric],
+:root body table[data-numeric-columns~="2"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(2):not([colspan]),
+:root body table[data-numeric-columns~="3"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(3):not([colspan]),
+:root body table[data-numeric-columns~="4"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(4):not([colspan]),
+:root body table[data-numeric-columns~="5"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(5):not([colspan]),
+:root body table[data-numeric-columns~="6"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(6):not([colspan]),
+:root body table[data-numeric-columns~="7"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(7):not([colspan]),
+:root body table[data-numeric-columns~="8"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(8):not([colspan]),
+:root body table[data-numeric-columns~="9"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(9):not([colspan]),
+:root body table[data-numeric-columns~="10"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(10):not([colspan]),
+:root body table[data-numeric-columns~="11"] > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(11):not([colspan]) {
+  text-align: right;
+}
 h1, h2, h3 { line-height: 1.25; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
 :where(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #70ad91; outline-offset: 3px; }
 ::selection { background: #cee5d5; color: #163e32; }

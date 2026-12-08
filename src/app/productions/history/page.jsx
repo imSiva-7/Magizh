@@ -491,7 +491,7 @@ export default function ProductionHistoryPage() {
           </div>
         ) : (
           <div data-fade-up="" className={styles.tableContainer}>
-            <table className={styles.table} aria-label="Production History">
+            <table className={styles.table} aria-label="Production History" data-numeric-columns="3 4 5 6 7 8 9 10">
               <thead>
                 <tr>
                   <th scope="col">Date</th>

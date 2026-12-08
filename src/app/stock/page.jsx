@@ -742,7 +742,7 @@ export default function StockPage() {
                 </p>
               ) : (
                 <div className={styles.tableWrapper}>
-                  <table className={styles.movementTable}>
+                  <table data-numeric-columns="4" className={styles.movementTable}>
                     <thead>
                       <tr>
                         <th scope="col">Date</th>

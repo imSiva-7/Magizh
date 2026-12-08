@@ -773,9 +773,9 @@ function OrdersContent() {
                 <tr>
                   <th>Date</th>
                   {PRODUCT_FIELDS.map((p) => (
-                    <th key={p.name}>{p.name}</th>
+                    <th key={p.name} data-numeric="">{p.name}</th>
                   ))}
-                  <th>Order Total</th>
+                  <th data-numeric="">Order Total</th>
                   <th>Comment</th>
                   <AdminSummary><th>Invoice</th></AdminSummary>
                   {isAdmin && <th>Actions</th>}
@@ -798,11 +798,11 @@ function OrdersContent() {
                         {formatDate(order.date)}
                       </td>
                       {PRODUCT_FIELDS.map((p) => (
-                        <td key={p.name} className={styles.quantity_cell}>
+                        <td key={p.name} data-numeric="" className={styles.quantity_cell}>
                           {quantityMap[p.name] || "-"}
                         </td>
                       ))}
-                      <td className={styles.total_cell}>
+                      <td data-numeric="" className={styles.total_cell}>
                         ₹{formatNumberWithCommasNoDecimal(order.totalAmount)}
                       </td>
                       <td className={styles.comment_cell}>

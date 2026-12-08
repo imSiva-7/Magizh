@@ -646,7 +646,7 @@ function AttendanceContent() {
 
             {attendanceData.advances.length > 0 ? (
               <div className={styles.advancesTable}>
-                <table>
+                <table data-numeric-columns="2">
                   <thead>
                     <tr>
                       <th>Date</th>
@@ -717,7 +717,7 @@ function AttendanceContent() {
             <h2>Daily Attendance Records</h2>
             {attendanceData.attendance.length > 0 ? (
               <div className={styles.tableWrapper}>
-                <table className={styles.attendanceTable}>
+                <table data-numeric-columns="5" className={styles.attendanceTable}>
                   <thead>
                     <tr>
                       <th>Date</th>

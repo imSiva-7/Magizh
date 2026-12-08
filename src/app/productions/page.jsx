@@ -498,7 +498,7 @@ export default function ProductionPage() {
               </div>
             </section>
             <div className={styles.tableContainer}>
-              <table className={styles.productionTable}>
+              <table data-numeric-columns="3 4 5 6 7 8 9 10 11" className={styles.productionTable}>
                 <thead>
                   <tr>
                     <th>Date</th>

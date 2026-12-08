@@ -159,7 +159,7 @@ export default function AttendanceHistoryPage() {
                   )}
                 </div>
                 <div className={styles.tableWrapper}>
-                  <table className={styles.attendanceTable}>
+                  <table data-numeric-columns="4" className={styles.attendanceTable}>
                     <thead><tr><th scope="col">Employee</th><th scope="col">Check in</th><th scope="col">Check out</th><th scope="col">Hours</th>{isAdmin && <th scope="col">Actions</th>}</tr></thead>
                     <tbody>{records.map((record, index) => (
                       <tr key={`${record.empID}-${date}-${index}`}>

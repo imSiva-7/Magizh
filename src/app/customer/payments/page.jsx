@@ -581,7 +581,7 @@ export default function CustomerPayments() {
 
                 {/* Orders Table */}
                 <div className={styles.table_wrapper}>
-                  <table className={styles.procurement_table}>
+                  <table data-numeric-columns="2" className={styles.procurement_table}>
                     <thead>
                       <tr className={styles.table_head_row}>
                         <th className={styles.table_header_cell}>Date</th>

@@ -742,7 +742,7 @@ export default function Employee() {
       </div>} */}
       <div className={styles.tableContainer}>
         <div className={styles.tableWrapper}>
-          <table className={styles.employeeTable}>
+          <table data-numeric-columns="4" className={styles.employeeTable}>
             <thead>
               <tr>
                 <th scope="col">Name</th>

@@ -70,6 +70,18 @@ test("overview identifies an empty supplier date range alongside customer activi
   await expect(page.getByRole("heading", { name: "Customers Summary" })).toBeVisible();
 });
 
+test("overview right-aligns due amounts and their heading", async ({ page, context, baseURL }) => {
+  await mockOverview({ page, context, baseURL });
+  await page.route("**/api/supplier/procurement/history?*", route => route.fulfill({
+    json: [{ date: getTodayDate(), supplierId: "supplier-1", supplierName: "River Society", totalAmount: 500, paymentStatus: "Not Paid" }],
+  }));
+  await page.goto("/");
+  const header = page.getByRole("columnheader", { name: "Total Due (₹)" });
+  await expect(header).toHaveCSS("text-align", "right");
+  const amount = page.getByRole("row").filter({ hasText: "River Society" }).getByRole("cell", { name: "₹500" });
+  await expect(amount).toHaveCSS("text-align", "right");
+});
+
 test("overview sections align with the header across viewport widths", async ({ page, context, baseURL }) => {
   await mockOverview({ page, context, baseURL });
   await page.goto("/");

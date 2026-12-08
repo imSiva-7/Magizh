@@ -959,7 +959,7 @@ export default function Supplier() {
       {/* ---------- Table ---------- */}
       <div className={styles.tableContainer}>
         <div className={styles.tableWrapper}>
-          <table className={styles.supplierTable}>
+          <table data-numeric-columns="3" className={styles.supplierTable}>
             <thead>
               <tr>
                 <th scope="col">Name</th>

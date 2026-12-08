@@ -113,10 +113,10 @@ for (const width of [320, 390, 1280]) {
     expect(await columnPositions(currentDay.getByRole("table"))).toEqual(await columnPositions(table));
     await expect(table.getByRole("columnheader")).toHaveCount(5);
     await expect(table.getByRole("columnheader", { name: "Check out", exact: true })).toBeVisible();
-    await expect(table.getByRole("columnheader", { name: "Hours", exact: true })).toHaveCSS("text-align", "center");
+    await expect(table.getByRole("columnheader", { name: "Hours", exact: true })).toHaveCSS("text-align", "right");
     const zeroHours = table.getByRole("row").filter({ hasText: "EMP002" }).getByRole("cell", { name: "-", exact: true });
     await expect(zeroHours).toBeVisible();
-    await expect(zeroHours).toHaveCSS("text-align", "center");
+    await expect(zeroHours).toHaveCSS("text-align", "right");
     await expect(table.getByText("11:59 PM", { exact: true })).toBeVisible();
     await expect(table.getByText("(+1 day)", { exact: false })).toBeVisible();
     await expect(table.getByText("Missing", { exact: true })).toBeVisible();

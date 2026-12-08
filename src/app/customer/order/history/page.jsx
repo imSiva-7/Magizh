@@ -548,7 +548,7 @@ function OrderHistoryContent() {
           </div>
         ) : (
           <div data-fade-up="" className={styles.table_container}>
-            <table className={styles.table}>
+            <table data-numeric-columns="3" className={styles.table}>
               <thead>
                 <tr>
                   <th>Date</th>

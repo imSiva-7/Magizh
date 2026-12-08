@@ -1184,7 +1184,7 @@ function ProcurementContent() {
               <div data-fade-up="" className={styles.table_container}>
                 <table
                   className={styles.table}
-                  aria-label="Head supplier earnings"
+                  aria-label="Head supplier earnings" data-numeric-columns="4 5 6 7 8 9 10 11"
                 >
                   <thead>
                     <tr>
@@ -1300,7 +1300,7 @@ function ProcurementContent() {
           </div>
         ) : (
           <div data-fade-up="" className={styles.table_container}>
-            <table className={styles.table} aria-label="Procurement history">
+            <table className={styles.table} aria-label="Procurement history" data-numeric-columns="3 4 5 6 7 8">
               <thead>
                 <tr>
                   <th scope="col">Date</th>

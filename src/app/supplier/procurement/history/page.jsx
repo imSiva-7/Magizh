@@ -1001,7 +1001,7 @@ function ProcurementHistoryContent() {
         ) : (
           !loading && (
             <div data-fade-up="" className={styles.table_container}>
-              <table className={styles.table} aria-label="All procurement history">
+              <table className={styles.table} aria-label="All procurement history" data-numeric-columns="4 5 6 7 8 9">
                 <thead>
                   <tr>
                     <th scope="col" className={styles.date_header}>Date</th>

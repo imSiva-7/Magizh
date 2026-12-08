@@ -486,7 +486,7 @@ export default function Home() {
       {supplierDueList.length > 0 && (
         <div >
           <div className={styles.tableWrapper}>
-            <table className={styles.dueTable}>
+            <table data-numeric-columns="2" className={styles.dueTable}>
               <thead>
                 <tr>
                   <th>Supplier Name</th>
@@ -562,7 +562,7 @@ export default function Home() {
         {customerDueList.length > 0 && (
           <div>
             <div className={styles.tableWrapper}>
-              <table className={`${styles.dueTable} ${styles.customerDueTable}`}>
+              <table data-numeric-columns="2" className={`${styles.dueTable} ${styles.customerDueTable}`}>
                 <thead>
                   <tr>
                     <th>Customer Name</th>
