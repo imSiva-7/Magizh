@@ -16,19 +16,24 @@ export default function LoginForm() {
     setError("");
     setLoading(true);
 
-    const result = await signIn("credentials", {
-      redirect: false,
-      email,
-      password,
-    });
+    try {
+      const result = await signIn("credentials", {
+        redirect: false,
+        email,
+        password,
+      });
 
-    if (result?.error) {
-      setError("Invalid email or password");
-      setLoading(false);
-    } else {
-      // Force a hard navigation to ensure session is loaded
-      window.location.href = "/";
+      if (result?.ok && !result.error) {
+        window.location.href = "/";
+        return;
+      }
+
+      setError(result?.error ? "Invalid email or password" : "Unable to sign in. Please try again.");
+    } catch {
+      setError("Unable to sign in. Please try again.");
     }
+
+    setLoading(false);
   };
 
   return (
