@@ -109,7 +109,7 @@ export default function Footer() {
           <div className={styles.footerSection}>
             <h4 className={styles.sectionTitle}>OPERATIONS</h4>
             <ul className={styles.footerLinks}>
-              <FooterNavLink href="/productions/history">Stock</FooterNavLink>
+              <FooterNavLink href="/productions/history">Production History</FooterNavLink>
               <FooterNavLink href="/supplier/procurement/history">Procurements</FooterNavLink>
               {isAdmin && <FooterNavLink href="/customer/order/history">Orders</FooterNavLink>}
             </ul>
@@ -135,7 +135,7 @@ export default function Footer() {
             <span className={styles.copyrightText}>
               © {currentYear} Magizh Dairy Productions. All rights reserved.
             </span>
-            <span className={styles.version}>v1.7.60</span>
+            <span className={styles.version}>v1.7.61</span>
           </div>
         </div>
       </div>
