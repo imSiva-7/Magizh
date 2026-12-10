@@ -135,7 +135,7 @@ export default function Footer() {
             <span className={styles.copyrightText}>
               © {currentYear} Magizh Dairy Productions. All rights reserved.
             </span>
-            <span className={styles.version}>v1.7.58</span>
+            <span className={styles.version}>v1.7.59</span>
           </div>
         </div>
       </div>
