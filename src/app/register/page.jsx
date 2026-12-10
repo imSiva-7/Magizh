@@ -73,7 +73,7 @@ export default function RegisterPage() {
 
         <div className={styles.form}>
           {success ? (
-            <div className={styles.success_message}>
+            <div className={styles.success_message} role="status">
               <svg
                 className={styles.success_icon}
                 fill="currentColor"
@@ -96,6 +96,7 @@ export default function RegisterPage() {
                 <input
                   id="name"
                   type="text"
+                  autoComplete="name"
                   placeholder="Enter Name"
                   className={`${styles.input} ${error ? styles.input_error : ""}`}
                   value={name}
@@ -131,13 +132,16 @@ export default function RegisterPage() {
                   type="password"
                   placeholder="Enter password"
                   autoComplete="new-password"
+                  aria-describedby="registration-password-hint"
                   className={`${styles.input} ${error ? styles.input_error : ""}`}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={loading}
                   required
                 />
-                <div className={styles.error_message}>Min. 6 characters</div>
+                <div id="registration-password-hint" className={styles.error_message}>
+                  Min. 6 characters
+                </div>
               </div>
 
               <div className={styles.input_group}>
@@ -157,7 +161,7 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {error && <div className={styles.error_message}>{error}</div>}
+              {error && <div className={styles.error_message} role="alert">{error}</div>}
 
               <button data-button="primary" type="submit" className={styles.btn} disabled={loading}>
                 {loading ? (
