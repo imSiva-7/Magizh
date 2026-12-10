@@ -2,7 +2,7 @@ import styles from "./DataSkeleton.module.css";
 
 export default function DataSkeleton({ label = "Loading records…", compact = false }) {
   return (
-    <div className={styles.loading} role="status" aria-label={label} aria-busy="true">
+    <div className={styles.loading} role="status">
       <span className={styles.srOnly}>{label}</span>
       <div aria-hidden="true">
         {!compact && (
