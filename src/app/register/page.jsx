@@ -75,6 +75,7 @@ export default function RegisterPage() {
           {success ? (
             <div className={styles.success_message} role="status">
               <svg
+                aria-hidden="true"
                 className={styles.success_icon}
                 fill="currentColor"
                 viewBox="0 0 20 20"
