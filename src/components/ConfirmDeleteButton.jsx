@@ -63,9 +63,18 @@ export default function ConfirmDeleteButton({
       }
     };
 
+    const handleEscape = (event) => {
+      if (event.key === "Escape" && event.target === buttonRef.current) {
+        event.preventDefault();
+        cancelConfirmation();
+      }
+    };
+
     document.addEventListener("pointerdown", handleClickOutside, true);
+    document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("pointerdown", handleClickOutside, true);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [confirming]);
 
