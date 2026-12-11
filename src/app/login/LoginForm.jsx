@@ -60,6 +60,7 @@ export default function LoginForm() {
             <label htmlFor="email" className={styles.label}>Email Address</label>
             <input
               id="email"
+              name="email"
               type="email"
               autoComplete="username"
               placeholder="example@magizhdairy.com"
@@ -75,6 +76,7 @@ export default function LoginForm() {
             <label htmlFor="password" className={styles.label}>Password</label>
             <input
               id="password"
+              name="password"
               type="password"
               autoComplete="current-password"
               aria-invalid={!!error}
