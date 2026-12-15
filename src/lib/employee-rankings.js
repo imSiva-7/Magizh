@@ -1,6 +1,8 @@
 import { getTodayDate } from "./india-date.mjs";
 import { attendanceDayMinutes } from "../../utils/attendanceHours.js";
 
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export function rankEmployeeHours(totals) {
   const sorted = totals.filter(row => row.empID && Number.isSafeInteger(row.minutes) && row.minutes > 0)
     .sort((a, b) => b.minutes - a.minutes || String(a.empID).localeCompare(String(b.empID)));
@@ -19,7 +21,7 @@ export async function getEmployeeRankings(db, month, today = getTodayDate()) {
     { $project: { empID: 1, name: 1, days: { $objectToArray: { $ifNull: [`$attendance.${month}.days`, {}] } } } },
     { $unwind: "$days" },
     { $project: { _id: 0, empID: 1, name: 1, date: "$days.v.date", checkIn: "$days.v.checkIn", checkOut: "$days.v.checkOut", checkOutNextDay: "$days.v.checkOutNextDay" } },
-    { $match: { date: { $regex: `^${month}-`, $lte: today }, checkIn: { $exists: true, $nin: [null, ""] }, checkOut: { $exists: true, $nin: [null, ""] } } },
+    { $match: { date: { $regex: `^${escapeRegex(month)}-`, $lte: today }, checkIn: { $exists: true, $nin: [null, ""] }, checkOut: { $exists: true, $nin: [null, ""] } } },
   ]).toArray();
   const totals = new Map();
   for (const shift of shifts) {

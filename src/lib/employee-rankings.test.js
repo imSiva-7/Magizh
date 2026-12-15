@@ -32,3 +32,12 @@ test("database ranking uses a complete month independent of search and only fini
   } });
   expect(JSON.stringify(aggregate.mock.calls[0][0])).not.toContain("search");
 });
+
+test("escapes month text before using it as a database regular expression", async () => {
+  const aggregate = jest.fn(() => ({ toArray: async () => [] }));
+  const db = { collection: jest.fn(() => ({ aggregate })) };
+  await getEmployeeRankings(db, "2026.10", "2026-10-18");
+  expect(aggregate.mock.calls[0][0]).toContainEqual({ $match: expect.objectContaining({
+    date: { $regex: "^2026\\.10-", $lte: "2026-10-18" },
+  }) });
+});
