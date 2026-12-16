@@ -842,8 +842,8 @@ export default function Supplier() {
               label="Custom Rate (Rs: 39)"
               type="number"
               min={30}
-              max={40}
-              step="0.01"
+              max={50}
+              step="1"
               value={formData.supplierCustomRate}
               onChange={(value) =>
                 handleInputChange("supplierCustomRate", value)
