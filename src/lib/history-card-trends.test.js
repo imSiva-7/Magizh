@@ -23,3 +23,10 @@ test("receipt dates use India days and unavailable receipts do not fabricate pay
   expect(unavailable.received).toEqual([]);
   expect(unavailable.due).toEqual([]);
 });
+
+test("date-only receipts remain on their recorded India calendar day", () => {
+  const trends = customerAccountTrends([], [{ date: "2026-10-16", amount: 5 }], {
+    totalAmount: 0, totalOrders: 0, paidAmount: 5,
+  });
+  expect(trends.received).toEqual([{ date: "2026-10-16", value: 5 }]);
+});
