@@ -20,9 +20,12 @@ export function orderCardTrends(customers) {
   trends.averageOrder = trends.totalAmount.map(point => ({ date: point.date, value: orders.get(point.date) ? point.value / orders.get(point.date) : 0 }));
   const counts = new Map();
   for (const customer of customers) for (const row of customer.receiptsDaily || []) {
-    counts.set(row.date, (counts.get(row.date) || 0) + (row.receiptCount || 0));
+    counts.set(row.date, (counts.get(row.date) || 0) + (Number(row.receiptCount) || 0));
   }
-  trends.receiptCount = [...counts].map(([date, value]) => ({ date, value }));
+  trends.receiptCount = trends.totalOrders.map(({ date }) => ({
+    date,
+    value: counts.get(date) || 0,
+  }));
   return trends;
 }
 
