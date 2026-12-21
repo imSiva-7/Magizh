@@ -33,7 +33,8 @@ export function customerAccountTrends(records, payments, balance) {
   const days = new Map(customerDaily(records).map(row => [row.date, { ...row, received: 0 }]));
   const knownPayments = Array.isArray(payments);
   for (const payment of payments || []) {
-    const rawDate = String(payment.date || "");
+    if (payment?.date == null || payment.date === "") continue;
+    const rawDate = String(payment.date);
     const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
       ? `${rawDate}T00:00:00+05:30`
       : payment.date;
