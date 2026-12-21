@@ -7,7 +7,7 @@ const numeric = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 export function productSalesSummary(rows = []) {
   const grouped = new Map();
   for (const row of rows) {
-    const rawName = String(row.name || "Other product").trim();
+    const rawName = String(row.name || "").trim() || "Other product";
     const product = byName.get(rawName.toLowerCase());
     const name = product?.name || rawName;
     const unit = product?.unit || (["L", "kg"].includes(row.unit) ? row.unit : null);
