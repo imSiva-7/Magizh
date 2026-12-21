@@ -324,6 +324,7 @@ function AttendanceContent() {
                 <CalendarInput
                   id="month-select"
                   type="month"
+                  compactMonth
                   value={month}
                   onChange={(event) => handleMonthChange(event.target.value)}
                   max={currentMonth}

@@ -109,6 +109,7 @@ export default function AttendanceHistoryPage() {
           <CalendarInput
             id="history-month"
             type="month"
+            compactMonth
             value={month}
             max={getCurrentMonth()}
             onChange={(event) => setMonth(event.target.value)}

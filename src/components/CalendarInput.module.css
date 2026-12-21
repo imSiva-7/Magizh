@@ -9,6 +9,30 @@
   transition: none;
 }
 
+.monthLabel {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  @supports selector(:popover-open) {
+    .field > input:not(:focus-visible) + .monthLabel {
+      position: absolute;
+      inset: 2px 2.875rem 2px 0.5rem;
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .field > input:has(+ .monthLabel):not(:focus-visible) {
+      -webkit-text-fill-color: transparent;
+    }
+  }
+}
+
 .trigger {
   display: none;
   position: absolute;

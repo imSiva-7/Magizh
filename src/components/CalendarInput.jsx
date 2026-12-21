@@ -5,6 +5,7 @@ import { getTodayDate } from "@/lib/india-date.mjs";
 import styles from "./CalendarInput.module.css";
 
 const shortMonth = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" });
+const compactMonthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const monthAndYear = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 const fullDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "UTC" });
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -21,6 +22,7 @@ function shiftMonth(month, amount) {
 
 export default function CalendarInput({
   type = "date",
+  compactMonth = false,
   value,
   min,
   max,
@@ -128,6 +130,11 @@ export default function CalendarInput({
         disabled={disabled}
         readOnly={readOnly}
       />
+      {compactMonth && monthOnly && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && (
+        <span className={styles.monthLabel} aria-hidden="true">
+          {compactMonthYear.format(firstDay(value))}
+        </span>
+      )}
       <button
         ref={triggerRef}
         type="button"
