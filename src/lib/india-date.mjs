@@ -41,7 +41,10 @@ export function formatDateForDisplay(value) {
   return `${day}/${month}/${year.slice(-2)}`;
 }
 export const formatDate = formatDateForDisplay;
-export const formatMonthForDisplay = value => /^\d{4}-\d{2}$/.test(String(value)) ? `${value.slice(5, 7)}/${value.slice(2, 4)}` : "—";
+export function formatMonthForDisplay(value) {
+  if (typeof value !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return "—";
+  return `${value.slice(5, 7)}/${value.slice(2, 4)}`;
+}
 export function formatTimeForDisplay(value) {
   const date = asDate(value);
   return date ? new Intl.DateTimeFormat("en-IN", { timeZone: INDIA_TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: true }).format(date) : "—";
