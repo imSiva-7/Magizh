@@ -5,7 +5,7 @@ import { getTodayDate } from "@/lib/india-date.mjs";
 import styles from "./CalendarInput.module.css";
 
 const shortMonth = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" });
-const compactMonthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const compactMonthYear = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const monthAndYear = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 const fullDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "UTC" });
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
