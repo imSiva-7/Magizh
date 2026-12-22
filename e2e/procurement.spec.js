@@ -129,6 +129,50 @@ test("supplier detail shows child relationship and supports decimal quantities a
   await page.screenshot({ path: "test-results/procurement-detail-mobile.png", fullPage: true });
 });
 
+test("a second procurement can be saved while the first refresh is pending", async ({ page }) => {
+  await mockProcurements(page, { rows: [] });
+  await page.goto("/supplier/procurement?supplierId=child");
+  await expect(page.getByRole("heading", { name: supplier.supplierName })).toBeVisible();
+
+  const saved = [];
+  let releaseRefresh;
+  const pending = new Promise(resolve => { releaseRefresh = resolve; });
+  let refreshing = false;
+  await page.route("**/api/supplier/procurement*", async route => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      const data = { ...request.postDataJSON(), _id: `new-${saved.length}` };
+      saved.push(data);
+      return route.fulfill({ status: 201, json: { success: true, data } });
+    }
+    const rows = [...saved];
+    if (rows.length === 1) {
+      refreshing = true;
+      await pending;
+    }
+    return route.fulfill({ json: rows });
+  });
+
+  const quantity = page.getByLabel("Milk Quantity (L)", { exact: true });
+  const add = page.getByRole("button", { name: "Add new record" });
+  try {
+    for (const value of ["12", "14"]) {
+      await quantity.fill(value);
+      await page.getByLabel("Fat %", { exact: true }).fill("3.5");
+      await page.getByLabel("SNF %", { exact: true }).fill("8.5");
+      await add.click();
+      await expect(quantity).toHaveValue("");
+      await expect(quantity).toBeFocused();
+      await expect.poll(() => refreshing).toBe(true);
+      await expect(add).toBeEnabled();
+    }
+    expect(saved.map(row => row.milkQuantity)).toEqual([12, 14]);
+    await expect(page.getByRole("button", { name: /Actions for .* record/ })).toHaveCount(2);
+  } finally {
+    releaseRefresh();
+  }
+});
+
 test("head commissions use active dates and flag recovered uncertain payments", async ({ page }) => {
   const requests = await mockProcurements(page, { head: true });
   await page.goto("/supplier/procurement?supplierId=head");

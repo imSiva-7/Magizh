@@ -17,7 +17,7 @@ import { procurementCardTrends } from "@/lib/history-card-trends";
 import { procurementPricing, truncateCalculatedRate } from "@/lib/procurement-pricing.mjs";
 import CategoryBadge from "@/components/CategoryBadge";
 
-import { useEffect, useState, useMemo, useCallback, Suspense } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ToastContainer, toast } from "react-toastify";
@@ -202,6 +202,8 @@ function ProcurementContent() {
   const isAdmin = session?.user?.role === "admin";
 
   const [loading, setLoading] = useState(true);
+  const dataRequest = useRef(null);
+  const headRequest = useRef(null);
   const [checkedIds, setCheckedIds] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [filters, setFilters] = useState(initialFilters);
@@ -292,34 +294,42 @@ function ProcurementContent() {
   // ---- Fetch head entries ----
   const fetchHeadEntries = useCallback(async () => {
     if (!supplierId) return;
+    headRequest.current?.abort();
+    headRequest.current = new AbortController();
+    const { signal } = headRequest.current;
     setHeadLoading(true);
     try {
       const query = new URLSearchParams({ headSupplierId: supplierId });
       if (filters.startDate) query.set("startDate", filters.startDate);
       if (filters.endDate) query.set("endDate", filters.endDate);
-      const res = await fetch(`/api/supplier/head-entries?${query}`);
+      const res = await fetch(`/api/supplier/head-entries?${query}`, { signal });
       if (!res.ok) {
         throw new Error("Failed to load head entries");
       }
       const headRes = await res.json();
-      setHeadData(headRes);
+      if (!signal.aborted) setHeadData(headRes);
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Head entries load error:", error);
       toast.error(error.message || "Failed to load head entries");
       setHeadData(null);
     } finally {
-      setHeadLoading(false);
+      if (!signal.aborted) setHeadLoading(false);
     }
   }, [supplierId, filters.startDate, filters.endDate]);
 
-  const fetchAllData = useCallback(async () => {
+  const fetchAllData = useCallback(async ({ background = false } = {}) => {
     if (!supplierId) return;
+    // A second save can finish before the previous refresh returns.
+    dataRequest.current?.abort();
+    dataRequest.current = new AbortController();
+    const { signal } = dataRequest.current;
 
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       const [suppRes, procRes] = await Promise.all([
-        fetch(`/api/supplier?supplierId=${supplierId}`),
-        fetch(`/api/supplier/procurement?supplierId=${supplierId}`),
+        fetch(`/api/supplier?supplierId=${supplierId}`, { signal }),
+        fetch(`/api/supplier/procurement?supplierId=${supplierId}`, { signal }),
       ]);
 
       if (!suppRes.ok) throw new Error("Failed to load supplier");
@@ -330,19 +340,23 @@ function ProcurementContent() {
         procRes.json(),
       ]);
 
+      if (signal.aborted) return;
       setData({
         supplier: supplierData,
         allProcurements: Array.isArray(procurementData) ? procurementData : [],
       });
 
       if (!supplierData?.isHeadSupplier) {
+        headRequest.current?.abort();
+        setHeadLoading(false);
         setHeadData(null);
       }
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Load error:", error);
       toast.error(error.message || "Failed to load data");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [supplierId]);
 
@@ -357,6 +371,10 @@ function ProcurementContent() {
       return;
     }
     fetchAllData();
+    return () => {
+      dataRequest.current?.abort();
+      headRequest.current?.abort();
+    };
   }, [supplierId, router, fetchAllData]);
 
   const currentPricing = useMemo(() => {
@@ -548,6 +566,7 @@ function ProcurementContent() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const quantityInput = e.currentTarget.elements.namedItem("milkQuantity");
     if (Number(formData.milkQuantity) > QUANTITY_LIMIT) {
       toast.error(PROCUREMENT_LIMIT_MESSAGE);
       return;
@@ -596,8 +615,9 @@ function ProcurementContent() {
       toast.success(
         editingId._id ? "Updated successfully" : "Added successfully",
       );
-      await fetchAllData();
       resetForm(formData.date, formData.time);
+      quantityInput?.focus();
+      void fetchAllData({ background: true });
     } catch (error) {
       console.error("Submit error:", error);
       toast.error(error.message || "Failed to save record");
