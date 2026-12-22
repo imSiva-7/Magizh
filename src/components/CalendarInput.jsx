@@ -198,6 +198,7 @@ export default function CalendarInput({
                     className={styles.option}
                     aria-label={monthAndYear.format(date)}
                     aria-pressed={value?.slice(0, 7) === option}
+                    aria-current={option === today.slice(0, 7) ? "date" : undefined}
                     disabled={option < firstMonth || option > lastMonth}
                     onClick={() => {
                       if (monthOnly) {
@@ -225,6 +226,7 @@ export default function CalendarInput({
                     style={day === 1 ? { gridColumnStart: offset + 1 } : undefined}
                     aria-label={fullDate.format(new Date(`${date}T00:00:00Z`))}
                     aria-pressed={value === date}
+                    aria-current={date === today ? "date" : undefined}
                     disabled={Boolean(isOutOfRange(date))}
                     onClick={() => select(date)}
                   >{day}</button>
