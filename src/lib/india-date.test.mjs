@@ -35,6 +35,14 @@ test("month navigation clamps month-end days and invalid dates stay invalid", ()
   assert.equal(formatDateForDisplay(null), "");
 });
 
+test("invalid calendar inputs yield empty month boundaries", () => {
+  for (const value of [null, "", "2026-02-30", "invalid"]) {
+    assert.equal(getCurrentMonthStartDate(value), "");
+    assert.equal(getPreviousMonthDate(value), "");
+    assert.deepEqual(getPreviousMonthRange(value), { startDate: "", endDate: "" });
+  }
+});
+
 test("the previous month range uses full calendar months in India time", () => {
   assert.deepEqual(getPreviousMonthRange("2024-03-01"), { startDate: "2024-02-01", endDate: "2024-02-29" });
   assert.deepEqual(getPreviousMonthRange("2026-12-31T18:30:00Z"), { startDate: "2026-12-01", endDate: "2026-12-31" });
