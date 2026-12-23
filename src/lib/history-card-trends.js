@@ -1,4 +1,5 @@
 import { procurementDaily } from "./supplier-charts";
+import { getTodayDate } from "./india-date.mjs";
 import { paymentCardTrends } from "./customer-payment-period.mjs";
 import { customerDaily } from "./customer-charts";
 import { truncateCalculatedRate } from "./procurement-pricing.mjs";
@@ -33,14 +34,8 @@ export function customerAccountTrends(records, payments, balance) {
   const days = new Map(customerDaily(records).map(row => [row.date, { ...row, received: 0 }]));
   const knownPayments = Array.isArray(payments);
   for (const payment of payments || []) {
-    if (payment?.date == null || payment.date === "") continue;
-    const rawDate = String(payment.date);
-    const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
-      ? `${rawDate}T00:00:00+05:30`
-      : payment.date;
-    const date = new Date(dateValue);
-    if (!Number.isFinite(date.getTime()) || !Number.isFinite(Number(payment.amount))) continue;
-    const key = date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const key = getTodayDate(payment?.date ?? null);
+    if (!key || !Number.isFinite(Number(payment.amount))) continue;
     if (!days.has(key)) days.set(key, { date: key, orders: 0, amount: 0, received: 0 });
     days.get(key).received += Math.round(Number(payment.amount) * 100);
   }

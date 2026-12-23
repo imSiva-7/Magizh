@@ -30,3 +30,12 @@ test("date-only receipts remain on their recorded India calendar day", () => {
   });
   expect(trends.received).toEqual([{ date: "2026-10-16", value: 5 }]);
 });
+
+test("receipt charts skip missing and impossible dates and interpret local timestamps in India", () => {
+  const trends = customerAccountTrends([], [
+    { amount: 1 },
+    { date: "2026-02-30", amount: 2 },
+    { date: "2026-03-03T23:30:00", amount: 5 },
+  ], { paidAmount: 8 });
+  expect(trends.received).toEqual([{ date: "2026-03-03", value: 8 }]);
+});
