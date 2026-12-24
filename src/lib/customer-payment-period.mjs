@@ -189,7 +189,7 @@ export function paymentCardTrends(customers) {
     for (const source of customer.salesDaily || []) {
       const day = get(source.date);
       if (day) {
-        day.totalOrders += source.totalOrders || 0;
+        day.totalOrders += Number(source.totalOrders) || 0;
         day.sales += toCents(source.totalAmount);
       }
     }
@@ -221,8 +221,8 @@ export function paymentCardTrends(customers) {
 export function sumPaymentPeriod(customers) {
   const totals = customers.reduce(
     (sum, row) => ({
-      totalOrders: sum.totalOrders + (row.totalOrders || 0),
-      receiptCount: sum.receiptCount + (row.receiptCount || 0),
+      totalOrders: sum.totalOrders + (Number(row.totalOrders) || 0),
+      receiptCount: sum.receiptCount + (Number(row.receiptCount) || 0),
       sales: sum.sales + toCents(row.totalAmount),
       receipts: sum.receipts + toCents(row.receivedAmount),
     }),

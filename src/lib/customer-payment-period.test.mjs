@@ -2,10 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   paymentPeriodRange,
+  paymentCardTrends,
   combinePaymentPeriod,
   sumPaymentPeriod,
   matchesPeriodActivity,
 } from "./customer-payment-period.mjs";
+
+test("period and daily counts add numeric strings as numbers", () => {
+  const date = "2026-10-15";
+  const customers = [
+    { totalOrders: "2", receiptCount: "1", salesDaily: [{ date, totalOrders: "2" }] },
+    { totalOrders: 3, receiptCount: 2, salesDaily: [{ date, totalOrders: 3 }] },
+  ];
+  const totals = sumPaymentPeriod(customers);
+  assert.equal(totals.totalOrders, 5);
+  assert.equal(totals.receiptCount, 3);
+  assert.deepEqual(paymentCardTrends(customers).totalOrders, [{ date, value: 5 }]);
+});
 
 test("payment-date bounds include the full selected day in India", () => {
   const { orderMatch, receiptMatch } = paymentPeriodRange(
