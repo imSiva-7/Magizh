@@ -1,5 +1,17 @@
 import { productSalesSummary } from "./customer-products";
 
+test("blank product names share a fallback while keeping units separate", () => {
+  const summary = productSalesSummary([
+    { name: "  ", unit: "L", quantity: 2, amount: 60 },
+    { name: null, unit: "L", quantity: 1, amount: 30 },
+    { name: "", unit: "kg", quantity: 4, amount: 80 },
+  ]);
+  expect(summary.products).toEqual([
+    { name: "Other product", unit: "L", quantity: 3, amount: 90 },
+    { name: "Other product", unit: "kg", quantity: 4, amount: 80 },
+  ]);
+});
+
 test("sold quantities keep litres and kilograms separate with precise fractional quantities", () => {
   const summary = productSalesSummary([
     { name: "Milk", quantity: "120.5", amount: "4820" },
