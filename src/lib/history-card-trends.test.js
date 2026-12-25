@@ -1,4 +1,19 @@
-import { customerAccountTrends } from "./history-card-trends";
+import { customerAccountTrends, orderCardTrends } from "./history-card-trends";
+
+test("receipt counts follow chart dates across customers and include sales-only days", () => {
+  const trends = orderCardTrends([
+    { salesDaily: [{ date: "2026-10-02", totalOrders: 1 }], receiptsDaily: [
+      { date: "2026-10-03", receiptCount: "2" },
+      { date: "2026-10-01", receiptCount: 1 },
+    ] },
+    { receiptsDaily: [{ date: "2026-10-03", receiptCount: 3 }] },
+  ]);
+  expect(trends.receiptCount).toEqual([
+    { date: "2026-10-01", value: 1 },
+    { date: "2026-10-02", value: 0 },
+    { date: "2026-10-03", value: 5 },
+  ]);
+});
 
 test("account graphs use signed receipts and preserve opening balances instead of treating Paid orders as receipts", () => {
   const trends = customerAccountTrends([
