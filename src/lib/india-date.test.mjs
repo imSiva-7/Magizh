@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { formatMonthForDisplay } from "./india-date.mjs";
 import { getTodayDate, getCurrentMonthStartDate, getPreviousMonthDate, getPreviousMonthRange, formatDateForDisplay, formatDateTimeForDisplay, month, getIndiaTimePeriod } from "./india-date.mjs";
+
+test("month labels accept January through December and reject invalid month numbers", () => {
+  assert.equal(formatMonthForDisplay("2026-01"), "01/26");
+  assert.equal(formatMonthForDisplay("2026-12"), "12/26");
+  for (const invalid of ["2026-00", "2026-13", "2026-1", null]) {
+    assert.equal(formatMonthForDisplay(invalid), "—");
+  }
+});
 
 test("IST calendar and display dates stay consistent across device time zones", () => {
   const original = process.env.TZ;
