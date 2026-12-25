@@ -237,11 +237,13 @@ export function sumPaymentPeriod(customers) {
   };
 }
 export function matchesPeriodActivity(stats, filter) {
-  if (!stats || (!stats.totalOrders && !stats.receiptCount)) return false;
+  const hasOrders = Number(stats?.totalOrders) > 0;
+  const hasReceipts = Number(stats?.receiptCount) > 0;
+  if (!hasOrders && !hasReceipts) return false;
   return (
     !filter ||
-    (filter === "receipts" && stats.receiptCount > 0) ||
-    (filter === "sales-only" && stats.totalOrders > 0 && !stats.receiptCount) ||
+    (filter === "receipts" && hasReceipts) ||
+    (filter === "sales-only" && hasOrders && !hasReceipts) ||
     (filter === "decrease" && stats.netChange < 0) ||
     (filter === "increase" && stats.netChange > 0)
   );

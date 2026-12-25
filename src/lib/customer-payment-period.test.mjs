@@ -92,6 +92,14 @@ test("signed corrections and searched subsets retain exact cent totals", () => {
     },
   );
 });
+test("text zero counts do not create activity or hide sales-only accounts", () => {
+  const empty = { totalOrders: "0", receiptCount: "0" };
+  assert.equal(matchesPeriodActivity(empty, ""), false);
+  const sales = { totalOrders: "2", receiptCount: "0" };
+  assert.equal(matchesPeriodActivity(sales, "sales-only"), true);
+  assert.equal(matchesPeriodActivity(sales, "receipts"), false);
+});
+
 test("activity filters include receipt-only and correction-only customers and omit empty accounts", () => {
   assert.equal(
     matchesPeriodActivity(
