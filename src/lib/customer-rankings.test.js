@@ -1,5 +1,14 @@
 import { rankCustomerSales } from "./customer-rankings";
 
+test("global totals cannot take first place and deleted customers retain a readable label", () => {
+  const ranks = rankCustomerSales([
+    { customerId: "global", totalOrders: 12, totalAmount: 9000 },
+    { customerId: "abc123456", totalOrders: 2, totalAmount: 125 },
+  ]);
+  expect(ranks).toHaveLength(1);
+  expect(ranks[0]).toMatchObject({ name: "Customer 123456", rank: 1, tied: false });
+});
+
 test("customer ranks use exact sales amounts, share ties, and ignore receipts-only and empty accounts", () => {
   const ranks = rankCustomerSales([
     { customerId: "b", totalOrders: 2, totalAmount: 100.25, receivedAmount: 0 },
