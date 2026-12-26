@@ -2,6 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { accountStatus, moneyCents, paymentBalance } from "./customer-payments.mjs";
 
+test("a correction can reverse a credit exactly despite legacy rounding noise", () => {
+  const result = paymentBalance(100, 100.30000000000001, "-0.30");
+  assert.deepEqual(result, { paidAmount: 100, dueAmount: 0 });
+  assert.equal(accountStatus(100, result.paidAmount), "Settled");
+});
+
 test("partial payments, settlement and credit derive from amounts", () => {
   assert.deepEqual(paymentBalance(1000, 0, "300"), { paidAmount: 300, dueAmount: 700 });
   assert.deepEqual(paymentBalance(1000, 300, "200"), { paidAmount: 500, dueAmount: 500 });
