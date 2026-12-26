@@ -20,6 +20,15 @@ test("period and daily counts add numeric strings as numbers", () => {
   assert.deepEqual(paymentCardTrends(customers).totalOrders, [{ date, value: 5 }]);
 });
 
+test("one-sided receipt ranges preserve India midnight across calendar boundaries", () => {
+  assert.deepEqual(paymentPeriodRange("2024-02-29", null).receiptMatch, {
+    __paymentDate: { $gte: new Date("2024-02-28T18:30:00Z") },
+  });
+  assert.deepEqual(paymentPeriodRange(null, "2026-12-31").receiptMatch, {
+    __paymentDate: { $lt: new Date("2026-12-31T18:30:00Z") },
+  });
+});
+
 test("payment-date bounds include the full selected day in India", () => {
   const { orderMatch, receiptMatch } = paymentPeriodRange(
     "2026-10-15",
