@@ -2,6 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { customerAccountDue, totalCustomerDue, summarizeCustomerAccounts } from "./customer-account-due.mjs";
 
+test("outstanding accounts sort by debt and retain names when directory entries disappear", () => {
+  const summary = summarizeCustomerAccounts([
+    { _id: "a", totalAmount: 20, customerName: "Archived shop" },
+    { _id: "b", totalAmount: 90, paidAmount: 10, customerName: "Old name" },
+    { _id: "c", totalAmount: 50, paidAmount: 50 },
+  ], [{ _id: "b", customerName: "Current shop" }]);
+  assert.deepEqual(summary.customers.map(row => [row.name, row.currentDue]), [
+    ["Current shop", 80], ["Archived shop", 20],
+  ]);
+});
+
 test("due uses account sales and partial payments, including opening debt", () => {
   // Period sales of 500 and receipts of 700 would produce -200 net change,
   // but the account still owes 800 from its 1,500 total sales.
