@@ -1,4 +1,5 @@
 "use client";
+import { ChartSkeleton } from "./DataSkeleton";
 import ResponsiveContainer from "./InteractiveChartContainer";
 import { formatMonthForDisplay } from "@/lib/india-date.mjs";
 
@@ -28,7 +29,7 @@ export default function SupplierCharts({ records, daily = [], filters = {}, load
   const showOrderAxis = hasOrderValue && metric === "milk";
   const title = metric === "milk" ? "Milk collections" : metric === "amount" ? "Procurement value" : "FAT & SNF";
   const hasPayments = rows.some((row) => row.paid > 0 || row.due > 0);
-  const fallback = (message = "No procurement records in this date range.") => <div className={styles.chartEmpty}>{loading ? <span role="status">Loading procurement charts…</span> : error ? <div role="alert"><p>{error}</p>{onRetry && <button data-button="secondary" className={local.retry} type="button" onClick={onRetry}>Retry charts</button>}</div> : message}</div>;
+  const fallback = (message = "No procurement records in this date range.") => <div className={styles.chartEmpty}>{loading ? <ChartSkeleton label="Loading procurement charts…" /> : error ? <div role="alert"><p>{error}</p>{onRetry && <button data-button="secondary" className={local.retry} type="button" onClick={onRetry}>Retry charts</button>}</div> : message}</div>;
   const axes = <><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" /><XAxis dataKey="date" tickFormatter={label} tickLine={false} axisLine={false} minTickGap={28} tick={{ fontSize: 11 }} /><YAxis yAxisId={0} tickFormatter={metric === "amount" ? (value) => `₹${short(value)}` : metric === "quality" ? (value) => `${short(value)}%` : (value) => `${short(value)} L`} tickLine={false} axisLine={false} width={62} tick={{ fontSize: 11 }} /><Tooltip labelFormatter={label} formatter={(value, name) => [name === "Order value" ? money(value) : metric === "quality" ? `${quantity(value)}%` : metric === "amount" ? money(value) : `${quantity(value)} L`, name]} contentStyle={tooltipStyle} /></>;
   return <div data-fade-up={loading || error ? undefined : ""} className={`${styles.chartGrid} ${local.grid}`}>
     <section className={styles.chartCard} aria-labelledby={`${id}-trend-title`}>

@@ -328,6 +328,7 @@
 .tableContainer {
   background-color: #ffffff;
   border-radius: 1rem;
+  overflow: clip;
   box-shadow: var(--shadow-card);
   border: 1px solid var(--border);
 }
@@ -648,11 +649,6 @@
 .actionDeleteButton:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.loadingCell {
-  text-align: center;
-  padding: 3rem !important;
 }
 
 .loadingContent {

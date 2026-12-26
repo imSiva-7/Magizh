@@ -3,7 +3,7 @@ import CategoryBadge from "@/components/CategoryBadge";
 import AdminSummary from "@/components/AdminSummary";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { startDeleteToast } from "@/lib/delete-toast";
-import DataSkeleton from "@/components/DataSkeleton";
+import { TableSkeleton } from "@/components/DataSkeleton";
 import RowActionPopup from "@/components/RowActionPopup";
 import PageHeading from "@/components/PageHeading";
 
@@ -459,7 +459,7 @@ export default function Customer() {
         <div className={styles.headerContent}>
           <PageHeading title="Customers" section="RELATIONSHIPS" />
           <div className={styles.createSection}>
-            <Link data-button="secondary" href="/customer/subscriptions">Subscriptions</Link>
+            {/* <Link data-button="secondary" href="/customer/subscriptions">Subscriptions</Link> */}
             {!createCustomer && (
               <button data-button="primary"
                 onClick={() => {
@@ -756,11 +756,7 @@ export default function Customer() {
             </thead>
             <tbody data-fade-up={loading ? undefined : ""}>
               {loading && entries.length === 0 ? (
-                <tr>
-                  <td colSpan={isAdmin ? 5 : 4} className={styles.loadingCell}>
-                    <DataSkeleton compact label="Loading customers..." />
-                  </td>
-                </tr>
+                <TableSkeleton actions={isAdmin} label="Loading customers..." />
               ) : filteredEntries.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 5 : 4} className={styles.noDataCell}>
@@ -796,13 +792,13 @@ export default function Customer() {
                       >
                         {item.customerName}
                       </Link>
-                      <Link
+                      {/* <Link
                         href={`/customer/subscriptions?customerId=${encodeURIComponent(item._id)}`}
                         className={styles.subscriptionLink}
                         aria-label={`Subscriptions for ${item.customerName}`}
                       >
                         Subscriptions
-                      </Link>
+                      </Link> */}
                     </td>
                     <td className={styles.typeCell}>
                       <CategoryBadge kind="customer" value={item.customerType} fallback="-" textOnly />

@@ -2,7 +2,7 @@
 import AdminSummary from "@/components/AdminSummary";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { startDeleteToast } from "@/lib/delete-toast";
-import DataSkeleton from "@/components/DataSkeleton";
+import { TableSkeleton } from "@/components/DataSkeleton";
 import RowActionPopup from "@/components/RowActionPopup";
 import CategoryBadge from "@/components/CategoryBadge";
 import PageHeading from "@/components/PageHeading";
@@ -971,11 +971,7 @@ export default function Supplier() {
             </thead>
             <tbody data-fade-up={loading ? undefined : ""}>
               {loading && entries.length === 0 ? (
-                <tr>
-                  <td colSpan={isAdmin ? 5 : 4} className={styles.loadingCell}>
-                    <DataSkeleton compact label="Loading suppliers..." />
-                  </td>
-                </tr>
+                <TableSkeleton actions={isAdmin} label="Loading suppliers..." />
               ) : loadError && !entries.length ? null : filteredEntries.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 5 : 4} className={styles.noDataCell}>

@@ -16,6 +16,7 @@ import {
   formatNumberWithCommasNoDecimal,
 } from "@/utils/formatNumberWithComma";
 import Image from "next/image";
+import { ChartSkeleton } from "@/components/DataSkeleton";
 import HomeCharts from "@/components/HomeCharts";
 import MonthlyComparison from "@/components/MonthlyComparison";
 import MonthlyGoals from "@/components/MonthlyGoals";
@@ -384,9 +385,15 @@ export default function Home() {
       </div></AdminSummary>
 
       {loading ? (
-        <div className={styles.dataStatus} role="status">
-          <div className={styles.spinner} aria-hidden="true" />
-          <h3>Preparing your overview</h3>
+        <div className={styles.chartGrid}>
+          {["activity", "payments"].map((chart, index) => (
+            <div key={chart} className={styles.chartCard}>
+              <div className={styles.chartPlaceholderTitle} data-skeleton="" />
+              <div className={styles.chartCanvas}>
+                <ChartSkeleton label={index === 0 ? "Preparing your overview" : undefined} />
+              </div>
+            </div>
+          ))}
         </div>
       ) : error ? (
         <div className={styles.dataStatus} role="alert">
@@ -500,6 +507,7 @@ export default function Home() {
                       <Link
                         href={`/supplier/procurement?supplierId=${supplier.id}`}
                         className={styles.supplierName}
+                        title={supplier.name || undefined}
                       >
                         {supplier.name || "-"}
                       </Link>
@@ -562,7 +570,7 @@ export default function Home() {
         {customerDueList.length > 0 && (
           <div>
             <div className={styles.tableWrapper}>
-              <table data-numeric-columns="2" className={`${styles.dueTable} ${styles.customerDueTable}`}>
+              <table data-numeric-columns="2" className={styles.dueTable}>
                 <thead>
                   <tr>
                     <th>Customer Name</th>

@@ -149,8 +149,12 @@
   margin: 0;
   line-height: 1.6;
 }
-.dataStatus .spinner {
-  flex-shrink: 0;
+.chartPlaceholderTitle {
+  width: 52%;
+  height: 1.2rem;
+  margin: 1.25rem 0 1rem;
+  border-radius: .35rem;
+  background: var(--skeleton-fill);
 }
 .dataStatus .retryBtn {
   margin: 0 0 0 auto;
@@ -429,19 +433,7 @@
   margin-top: 2rem;
   gap: 1rem;
 }
-.spinner {
-  width: 48px;
-  height: 48px;
-  border: 3px solid var(--border);
-  border-top-color: var(--brand);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+
 
 .errorContainer {
   text-align: center;
@@ -958,18 +950,18 @@ input[type="date"].filter_input {
   }
 }
 @media (max-width: 600px) {
-  .customerDueTable {
+  .dueTable {
     min-width: 0;
     table-layout: fixed;
   }
-  .customerDueTable th:first-child {
+  .dueTable th:first-child {
     width: 55%;
   }
-  .customerDueTable th,
-  .customerDueTable td {
-    padding-inline: 0.5rem;
+  .dueTable td:last-child {
+    overflow-wrap: anywhere;
   }
-  .customerDueTable .customerName {
+  .dueTable .supplierName,
+  .dueTable .customerName {
     display: block;
     font-size: 0.8rem;
     overflow: hidden;

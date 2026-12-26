@@ -1,4 +1,5 @@
 "use client";
+import { ChartSkeleton } from "./DataSkeleton";
 import ResponsiveContainer from "./InteractiveChartContainer";
 import { formatMonthForDisplay } from "@/lib/india-date.mjs";
 
@@ -25,7 +26,7 @@ export default function CustomerCharts({ records, daily = [], filters = {}, load
   const trendRows = useChartValueComparison(showProcurementValue && "/api/analytics/procurements", rows, monthly, filters);
   const hasProcurement = trendRows !== rows;
   const showProcurementAxis = hasProcurement && metric === "orders";
-  const fallback = <div className={styles.chartEmpty}>{loading ? <span role="status">Loading customer charts…</span> : error ? <div role="alert"><p>{error}</p>{onRetry && <button data-button="secondary" type="button" className={local.retry} onClick={onRetry}>Retry charts</button>}</div> : "No orders in this date range."}</div>;
+  const fallback = <div className={styles.chartEmpty}>{loading ? <ChartSkeleton label="Loading customer charts…" /> : error ? <div role="alert"><p>{error}</p>{onRetry && <button data-button="secondary" type="button" className={local.retry} onClick={onRetry}>Retry charts</button>}</div> : "No orders in this date range."}</div>;
   const axes = <><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" /><XAxis dataKey="date" tickFormatter={label} tickLine={false} axisLine={false} minTickGap={28} tick={{ fontSize: 11 }} /><YAxis tickFormatter={metric === "amount" ? (value) => `₹${short(value)}` : short} allowDecimals={metric !== "orders"} tickLine={false} axisLine={false} width={62} tick={{ fontSize: 11 }} /><Tooltip labelFormatter={label} formatter={(value, name) => [metric === "amount" || name === "Procurement value" ? money(value) : quantity(value), name]} /></>;
   /* const table = (payments) => <details className={styles.chartDetails}><summary>View {payments ? "order payment" : "sales"} chart data</summary><div className={`${styles.tableWrapper} ${local.data}`}><table className={styles.chartTable} aria-label={payments ? "Order payment status in rupees" : "Customer sales for the selected period"}><thead><tr><th scope="col">Period</th>{(payments ? ["Paid", "Due"] : ["Orders", "Sales value"]).map(name => <th scope="col" key={name}>{name}</th>)}{!payments && hasProcurement && <th scope="col">Procurement value</th>}</tr></thead><tbody>{(payments ? rows : trendRows).map(row => <tr key={row.date}><th scope="row">{row.date.length === 7 ? formatMonthForDisplay(row.date) : formatDateForDisplay(row.date)}</th><td>{payments ? money(row.paid) : quantity(row.orders)}</td><td>{money(payments ? row.due : row.amount)}</td>{!payments && hasProcurement && <td>{money(row.comparisonValue)}</td>}</tr>)}</tbody></table></div></details>; */
   return <div data-fade-up={loading || error ? undefined : ""} className={`${styles.chartGrid} ${local.grid}`}>

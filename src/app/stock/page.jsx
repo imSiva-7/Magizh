@@ -1,4 +1,5 @@
 "use client";
+import { ChartSkeleton } from "@/components/DataSkeleton";
 import AdminSummary from "@/components/AdminSummary";
 import { formatDateForDisplay } from "@/lib/india-date.mjs";
 
@@ -38,7 +39,7 @@ const MOVEMENT_NAMES = {
 };
 
 const Skeleton = ({ large = false }) => (
-  <span className={`${styles.skeleton} ${large ? styles.skeletonValue : ""}`} />
+  <span data-skeleton="" className={`${styles.skeleton} ${large ? styles.skeletonValue : ""}`} />
 );
 
 function StockLoadingState() {
@@ -73,7 +74,7 @@ function StockLoadingState() {
               >
                 <div className={styles.productHeading}>
                   <h3>{item.name}</h3>
-                  <span className={styles.skeletonBadge} />
+                  <span data-skeleton="" className={styles.skeletonBadge} />
                 </div>
                 <div className={styles.skeletonQuantity}>
                   <Skeleton large />
@@ -105,7 +106,7 @@ function StockLoadingState() {
               <div className={styles.sectionHeading}>
                 <h2>{label}</h2>
               </div>
-              <div className={`${styles.skeleton} ${styles.skeletonChart}`} />
+              <div className={styles.skeletonChart}><ChartSkeleton /></div>
             </div>
           ))}
         </div>

@@ -381,6 +381,7 @@ function SubscriptionsContent() {
                 <label>
                   GST
                   <select
+                    data-choice=""
                     value={form.gstType}
                     onChange={(event) =>
                       setForm({ ...form, gstType: event.target.value })

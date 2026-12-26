@@ -3,7 +3,7 @@ import CalendarInput from "@/components/CalendarInput";
 import ConfirmDeleteButton from "@/components/ConfirmDeleteButton";
 import { startDeleteToast } from "@/lib/delete-toast";
 import AdminSummary from "@/components/AdminSummary";
-import DataSkeleton from "@/components/DataSkeleton";
+import { TableSkeleton } from "@/components/DataSkeleton";
 import RowActionPopup from "@/components/RowActionPopup";
 import CategoryBadge from "@/components/CategoryBadge";
 import PageHeading from "@/components/PageHeading";
@@ -755,11 +755,7 @@ export default function Employee() {
             </thead>
             <tbody data-fade-up={loading ? undefined : ""}>
               {loading && entries.length === 0 ? (
-                <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className={styles.loadingCell}>
-                    <DataSkeleton compact label="Loading employees..." />
-                  </td>
-                </tr>
+                <TableSkeleton actions={isAdmin} label="Loading employees..." />
               ) : filteredEntries.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 6 : 5} className={styles.noDataCell}>

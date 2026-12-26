@@ -607,6 +607,7 @@ function OrdersContent() {
               <label htmlFor="order-gst">GST Option</label>
               <select
                 id="order-gst"
+                data-choice=""
                 name="gstType"
                 value={orderForm.gstType}
                 onChange={handleInputChange}

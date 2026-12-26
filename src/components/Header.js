@@ -34,7 +34,7 @@ const desktopNavItems = [
     children: [
       { name: "Order History", path: "/customer/order/history", hideForEmployees: true },
       { name: "Order Payments", path: "/customer/payments", hideForEmployees: true },
-      { name: "Subscriptions", path: "/customer/subscriptions" },
+      // { name: "Subscriptions", path: "/customer/subscriptions" },
     ],
   },
   {
@@ -68,7 +68,7 @@ const mobileNavGroups = [
     label: "Customers",
     links: [
       { name: "Customers", path: "/customer" },
-      { name: "Subscriptions", path: "/customer/subscriptions" },
+      // { name: "Subscriptions", path: "/customer/subscriptions" },
       { name: "Order History", path: "/customer/order/history", hideForEmployees: true },
       { name: "Order Payments", path: "/customer/payments", hideForEmployees: true },
     ],

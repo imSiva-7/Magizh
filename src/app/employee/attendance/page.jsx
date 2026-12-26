@@ -545,7 +545,7 @@ function AttendanceContent() {
 
           {/* Advances Section */}
           <div className={styles.advancesSection}>
-            <div className={styles.advancesHeader}>
+            <div className={styles.recordsHeader}>
               <h2>Advance Payments</h2>
               {isAdmin && !showAdvanceForm && (
                 <button
@@ -647,7 +647,7 @@ function AttendanceContent() {
 
             {attendanceData.advances.length > 0 ? (
               <div className={styles.advancesTable}>
-                <table data-numeric-columns="2">
+                <table data-numeric-columns="2" aria-label="Advance payments">
                   <thead>
                     <tr>
                       <th>Date</th>
@@ -663,7 +663,7 @@ function AttendanceContent() {
                         <td className={styles.amountCell}>
                           {formatCurrency(advance.amount)}
                         </td>
-                        <td>{advance.reason || "-"}</td>
+                        <td className={styles.reasonCell}>{advance.reason || "-"}</td>
                         {isAdmin && (
                           <td className={styles.actionsCell}>
                             <ConfirmDeleteButton
@@ -691,34 +691,28 @@ function AttendanceContent() {
             )}
           </div>
 
-          {/* Export Section */}
-          {attendanceData && (
-            <AdminSummary>
-              <div className={styles.exportSection}>
-                <span className={styles.entryCount}>
-                  Attendance data for {attendanceData.employee.name} (
-                  {formatAttendanceMonth(month)})
-                </span>
-                <div className={styles.exportButtons}>
-                  <button
-                    data-button="secondary"
-                    disabled={isSubmitting}
-                    onClick={handleExportPDF}
-                    className={styles.exportBtn}
-                    aria-label="Export attendance as PDF"
-                  >
-                    Export as PDF
-                  </button>
-                </div>
-              </div>
-            </AdminSummary>
-          )}
           {/* Attendance Records Table */}
           <div data-fade-up="" className={styles.attendanceSection}>
-            <h2>Daily Attendance Records</h2>
+            <div className={styles.recordsHeader}>
+              <div>
+                <h2>Daily Attendance Records</h2>
+                <p>{attendanceData.employee.name} · {formatAttendanceMonth(month)}</p>
+              </div>
+              <AdminSummary>
+                <button
+                  type="button"
+                  data-button="secondary"
+                  disabled={isSubmitting}
+                  onClick={handleExportPDF}
+                  aria-label="Export attendance as PDF"
+                >
+                  Export as PDF
+                </button>
+              </AdminSummary>
+            </div>
             {attendanceData.attendance.length > 0 ? (
               <div className={styles.tableWrapper}>
-                <table data-numeric-columns="5" className={styles.attendanceTable}>
+                <table data-numeric-columns="5" className={styles.attendanceTable} aria-label="Daily attendance records">
                   <thead>
                     <tr>
                       <th>Date</th>
@@ -766,7 +760,7 @@ function AttendanceContent() {
                             <span className={styles.presentBadge}>P</span>
                           )}
                         </td>
-                        <td className={styles.timeCell}>
+                        <td className={styles.timeCell} data-label="Check in">
                           {day.status !== "present" ? (
                             "-"
                           ) : day.checkIn ? (
@@ -777,7 +771,7 @@ function AttendanceContent() {
                             "—"
                           )}
                         </td>
-                        <td className={styles.timeCell}>
+                        <td className={styles.timeCell} data-label="Check out">
                           {day.status !== "present" ? (
                             "-"
                           ) : day.checkOut ? (

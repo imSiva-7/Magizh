@@ -393,6 +393,7 @@ export default function NewCustomerOrder({ onClose, onCreated }) {
                     <label htmlFor="history-order-gst">GST Option</label>
                     <select
                       id="history-order-gst"
+                      data-choice=""
                       className={orderStyles.select_input}
                       value={gstType}
                       onChange={(event) => setGstType(event.target.value)}

@@ -1237,6 +1237,11 @@
 }
 .payment_form { display: grid; gap: 1rem; }
 .payment_form label { display: grid; gap: .4rem; font-weight: 600; }
+.payment_form input:focus-visible {
+  border-color: var(--brand);
+  outline: 2px solid #70ad91;
+  outline-offset: 0;
+}
 .payment_form input, .payment_form select { width: 100%; padding: .7rem; border: 1px solid var(--border); border-radius: .5rem; font: inherit; background: white; color: var(--text); }
 .payment_form .amount_input { color: var(--brand); font-weight: 700; font-variant-numeric: tabular-nums; }
 .payment_form .amount_input::placeholder { color: #94a3b8; font-weight: 400; }

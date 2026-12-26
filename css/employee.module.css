@@ -345,6 +345,7 @@
 .tableContainer {
   background-color: #ffffff;
   border-radius: 1rem;
+  overflow: clip;
   box-shadow: var(--shadow-card);
   border: 1px solid var(--border);
 }
@@ -626,11 +627,6 @@
   border-top-color: #dc2626;
   border-radius: 50%;
   animation: spin 1s linear infinite;
-}
-
-.loadingCell {
-  text-align: center;
-  padding: 3rem !important;
 }
 
 .loadingContent {
