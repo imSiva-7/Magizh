@@ -1,7 +1,6 @@
 import { requireAdmin, requireStaff } from "@/lib/mutation-auth";
 import { NextResponse } from "next/server";
 import getDatabase from "@/database/connectToMongoDB";
-import { getProcurementStore } from "@/lib/supplier-procurements.mjs";
 import { ObjectId } from "mongodb";
 
 const METHOD_NAMES = {
@@ -189,23 +188,17 @@ export async function GET(request) {
       return NextResponse.json(suppliers);
     }
     const ids = suppliers.map(({ _id }) => _id);
-    const [procurements, commissions, parents] = await Promise.all([
-      getProcurementStore(db).aggregate([
-        { $match: { supplierId: { $in: ids } } },
-        { $group: { _id: "$supplierId" } },
-      ]).toArray(),
+    const [commissions, parents] = await Promise.all([
       db.collection("head_supplier_entries").find({ _id: { $in: ids } }).toArray(),
       db.collection("suppliers").distinct("childSuppliers.supplierId", { "childSuppliers.supplierId": { $in: ids } }),
     ]);
-    const withProcurements = new Set(procurements.map(({ _id }) => String(_id)));
     const withCommissions = new Set(commissions.filter(hasCommissionHistory).map(({ _id }) => String(_id)));
     const inHeadSupplier = new Set(parents.map(String));
     return NextResponse.json(suppliers.map((supplier) => {
       const id = String(supplier._id);
       return {
         ...supplier,
-        deleteBlockedReason: withProcurements.has(id) ? "Supplier has existing procurements"
-          : withCommissions.has(id) ? "Supplier has head commission history"
+        deleteBlockedReason: withCommissions.has(id) ? "Supplier has head commission history"
           : inHeadSupplier.has(id) ? "Supplier belongs to a head supplier" : null,
       };
     }));
@@ -452,26 +445,12 @@ export async function DELETE(request) {
     const db = await getDatabase();
     const _id = new ObjectId(id);
 
-    // 1. Procurements
-    const procurementCount = await getProcurementStore(db)
-      .countDocuments({ supplierId: _id });
-
-    if (procurementCount > 0) {
-      return NextResponse.json(
-        {
-          error: "Cannot delete supplier with existing procurements",
-          details: `Supplier has ${procurementCount} associated procurement(s)`,
-        },
-        { status: 409 },
-      );
-    }
-
     const commissions = await db.collection("head_supplier_entries").findOne({ _id });
     if (hasCommissionHistory(commissions)) {
       return NextResponse.json({ error: "Cannot delete supplier with head commission history" }, { status: 409 });
     }
 
-    // 2. Referenced as a child by another head supplier (via array field)
+    // Referenced as a child by another head supplier (via array field)
     const parentCount = await db
       .collection("suppliers")
       .countDocuments({ "childSuppliers.supplierId": _id });
@@ -492,14 +471,14 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "Supplier not found" }, { status: 404 });
     }
 
-    // 3. Delete the head
+    // Keep historical procurements linked to the original supplier ID.
     const result = await db.collection("suppliers").deleteOne({ _id });
 
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Supplier not found" }, { status: 404 });
     }
 
-    // 4. Clear back-refs on the (now-orphaned) children
+    // Clear back-refs on the (now-orphaned) children
     const childIds = (target.childSuppliers || []).map((c) => c.supplierId);
     if (childIds.length > 0) {
       await unlinkChildrenFromHead(db, _id, childIds);

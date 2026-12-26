@@ -2,7 +2,7 @@ import { ObjectId } from "mongodb";
 import getDatabase from "@/database/connectToMongoDB";
 import { getProcurementStore } from "@/lib/supplier-procurements.mjs";
 import { DELETE as deleteCustomer, GET as getCustomers } from "@/app/api/customer/route";
-import { GET as getSuppliers } from "@/app/api/supplier/route";
+import { DELETE as deleteSupplier, GET as getSuppliers } from "@/app/api/supplier/route";
 
 jest.mock("@/database/connectToMongoDB", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("@/lib/mutation-auth", () => ({ requireAdmin: jest.fn() }));
@@ -46,7 +46,7 @@ test("deleting a customer with orders preserves the orders", async () => {
   expect(collection).not.toHaveBeenCalledWith("orders");
 });
 
-test("supplier listing disables deletion for procurements, commissions, and head supplier links", async () => {
+test("supplier listing allows procurement history but blocks commissions and head supplier links", async () => {
   const collections = {
     suppliers: { find: () => cursor(parties), distinct: async () => [parties[2]._id] },
     head_supplier_entries: { find: () => cursor([{ ...parties[1], entryIds: [new ObjectId()] }, parties[3]]) },
@@ -56,6 +56,26 @@ test("supplier listing disables deletion for procurements, commissions, and head
   const response = await getSuppliers(request("supplier"));
   expect(response.status).toBe(200);
   expect((await response.json()).map((party) => party.deleteBlockedReason)).toEqual([
-    "Supplier has existing procurements", "Supplier has head commission history", "Supplier belongs to a head supplier", null,
+    null, "Supplier has head commission history", "Supplier belongs to a head supplier", null,
   ]);
+});
+
+test.each([
+  [null, 0, 200],
+  [{ entryIds: [new ObjectId()] }, 0, 409],
+  [null, 1, 409],
+])("supplier with procurements, commissions %j and %i parents returns %i", async (commissions, parents, status) => {
+  const _id = parties[0]._id;
+  const deleteOne = jest.fn().mockResolvedValue({ deletedCount: 1 });
+  const collections = {
+    suppliers: { countDocuments: async () => parents, findOne: async () => ({ _id }), deleteOne },
+    head_supplier_entries: { findOne: async () => commissions },
+  };
+  getDatabase.mockResolvedValue({ collection: name => collections[name] });
+  getProcurementStore.mockClear().mockReturnValue({ countDocuments: async () => 1 });
+  const response = await deleteSupplier({ url: "http://localhost/api/supplier?id=" + _id });
+  expect(response.status).toBe(status);
+  expect(getProcurementStore).not.toHaveBeenCalled();
+  if (status === 200) expect(deleteOne).toHaveBeenCalledWith({ _id });
+  else expect(deleteOne).not.toHaveBeenCalled();
 });
