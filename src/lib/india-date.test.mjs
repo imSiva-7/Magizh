@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { formatMonthForDisplay } from "./india-date.mjs";
 import { getTodayDate, getCurrentMonthStartDate, getPreviousMonthDate, getPreviousMonthRange, formatDateForDisplay, formatDateTimeForDisplay, month, getIndiaTimePeriod } from "./india-date.mjs";
 
+test("timestamp dates must exist before applying the timezone offset", () => {
+  assert.equal(getTodayDate("2026-02-29T12:00:00Z"), "");
+  assert.equal(getTodayDate("2026-04-31T09:00"), "");
+  assert.equal(getTodayDate("2024-02-29T20:00:00Z"), "2024-03-01");
+});
+
 test("month labels accept January through December and reject invalid month numbers", () => {
   assert.equal(formatMonthForDisplay("2026-01"), "01/26");
   assert.equal(formatMonthForDisplay("2026-12"), "12/26");

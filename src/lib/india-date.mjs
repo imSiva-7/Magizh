@@ -5,12 +5,13 @@ function asDate(value) {
   if (typeof value === "string") {
     const display = value.match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
     if (display) value = `20${display[3]}-${display[2]}-${display[1]}`;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      const calendarCheck = new Date(`${value}T00:00:00Z`);
-      if (!Number.isFinite(calendarCheck.getTime()) || calendarCheck.toISOString().slice(0, 10) !== value) return null;
-      value += "T00:00:00+05:30";
+    if (/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value)) {
+      const day = value.slice(0, 10);
+      const calendarCheck = new Date(`${day}T00:00:00Z`);
+      if (!Number.isFinite(calendarCheck.getTime()) || calendarCheck.toISOString().slice(0, 10) !== day) return null;
+      if (value === day) value += "T00:00:00+05:30";
     }
-    else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value)) value += "+05:30";
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value)) value += "+05:30";
   }
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? date : null;
