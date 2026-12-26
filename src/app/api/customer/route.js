@@ -67,19 +67,13 @@ export async function GET(request) {
       return NextResponse.json(customers);
     }
     const ids = customers.map(({ _id }) => _id);
-    const [orders, subscriptions] = await Promise.all([
-      db.collection("orders").distinct("customerId", { customerId: { $in: ids } }),
-      db.collection("customer_subscriptions").distinct("customerId", {
-        customerId: { $in: ids }, status: { $in: ["active", "paused"] },
-      }),
-    ]);
-    const withOrders = new Set(orders.map(String));
+    const subscriptions = await db.collection("customer_subscriptions").distinct("customerId", {
+      customerId: { $in: ids }, status: { $in: ["active", "paused"] },
+    });
     const withSubscriptions = new Set(subscriptions.map(String));
     return NextResponse.json(customers.map((customer) => ({
       ...customer,
-      deleteBlockedReason: withOrders.has(String(customer._id))
-        ? "Customer has existing orders"
-        : withSubscriptions.has(String(customer._id)) ? "Customer has active or paused subscriptions" : null,
+      deleteBlockedReason: withSubscriptions.has(String(customer._id)) ? "Customer has active or paused subscriptions" : null,
     })));
   } catch (error) {
     console.error(`${METHOD} error:`, error);
@@ -247,25 +241,10 @@ export async function DELETE(request) {
 
     const db = await getDatabase();
 
-    // 1. ORDERS DEPENDENCY CHECK
-    const orderCount = await db
-      .collection("orders")
-      .countDocuments({ customerId: new ObjectId(id) });
-
-    if (orderCount > 0) {
-      return NextResponse.json(
-        {
-          error: "Cannot delete customer with existing orders",
-          details: `Customer has ${orderCount} associated order(s)`,
-        },
-        { status: 409 },
-      );
-    }
-
     const subscriptionCount = await db.collection("customer_subscriptions").countDocuments({ customerId: new ObjectId(id), status: { $in: ["active", "paused"] } });
     if (subscriptionCount) return NextResponse.json({ error: "Cancel this customer’s subscriptions before deleting the customer" }, { status: 409 });
 
-    // 2. Delete Customer
+    // Keep historical orders linked to the original customer ID.
     const result = await db
       .collection("customers")
       .deleteOne({ _id: new ObjectId(id) });

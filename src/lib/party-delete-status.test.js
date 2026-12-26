@@ -1,18 +1,18 @@
 import { ObjectId } from "mongodb";
 import getDatabase from "@/database/connectToMongoDB";
 import { getProcurementStore } from "@/lib/supplier-procurements.mjs";
-import { GET as getCustomers } from "@/app/api/customer/route";
+import { DELETE as deleteCustomer, GET as getCustomers } from "@/app/api/customer/route";
 import { GET as getSuppliers } from "@/app/api/supplier/route";
 
 jest.mock("@/database/connectToMongoDB", () => ({ __esModule: true, default: jest.fn() }));
-jest.mock("@/lib/mutation-auth", () => ({}));
+jest.mock("@/lib/mutation-auth", () => ({ requireAdmin: jest.fn() }));
 jest.mock("@/lib/supplier-procurements.mjs", () => ({ getProcurementStore: jest.fn() }));
 
 const parties = Array.from({ length: 4 }, () => ({ _id: new ObjectId() }));
 const cursor = (rows) => ({ sort: () => cursor(rows), toArray: async () => rows });
 const request = (party) => ({ url: `http://localhost/api/${party}?includeDeleteStatus=true` });
 
-test("customer listing disables deletion for orders and active or paused subscriptions", async () => {
+test("customer listing allows deletion with orders but blocks active or paused subscriptions", async () => {
   const subscriptions = jest.fn().mockResolvedValue([parties[1]._id]);
   const collections = {
     customers: { find: () => cursor(parties) },
@@ -23,11 +23,27 @@ test("customer listing disables deletion for orders and active or paused subscri
   const response = await getCustomers(request("customer"));
   expect(response.status).toBe(200);
   expect((await response.json()).map((party) => party.deleteBlockedReason)).toEqual([
-    "Customer has existing orders", "Customer has active or paused subscriptions", null, null,
+    null, "Customer has active or paused subscriptions", null, null,
   ]);
   expect(subscriptions).toHaveBeenCalledWith("customerId", expect.objectContaining({
     status: { $in: ["active", "paused"] },
   }));
+});
+
+test("deleting a customer with orders preserves the orders", async () => {
+  const id = parties[0]._id;
+  const deleteOne = jest.fn().mockResolvedValue({ deletedCount: 1 });
+  const collections = {
+    customers: { deleteOne },
+    orders: { countDocuments: async () => 1 },
+    customer_subscriptions: { countDocuments: async () => 0 },
+  };
+  const collection = jest.fn(name => collections[name]);
+  getDatabase.mockResolvedValue({ collection });
+  const response = await deleteCustomer({ url: `http://localhost/api/customer?id=${id}` });
+  expect(response.status).toBe(200);
+  expect(deleteOne).toHaveBeenCalledWith({ _id: id });
+  expect(collection).not.toHaveBeenCalledWith("orders");
 });
 
 test("supplier listing disables deletion for procurements, commissions, and head supplier links", async () => {
