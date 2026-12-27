@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { currentGoalPeriod, goalProgress } from "./monthly-goals.mjs";
+import { currentGoalPeriod, goalProgress, validateGoalTargets } from "./monthly-goals.mjs";
+
+test("goals allow independent clearing and require positive whole cents", () => {
+  const targets = { sales: 0.01, profit: null };
+  assert.deepEqual(validateGoalTargets(targets), targets);
+  for (const profit of [0, -1, 0.001, Infinity, "10"]) {
+    assert.throws(() => validateGoalTargets({ sales: null, profit }), /Profit goal/);
+  }
+});
 
 test("goal periods reset at midnight in India", () => {
   assert.equal(currentGoalPeriod("2026-12-31T18:29:59Z").month, "2026-12");
