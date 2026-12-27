@@ -13,6 +13,7 @@ export function formatAttendanceDate(value) {
 }
 
 export function formatAttendanceMonth(month) {
+  if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return "—";
   return new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata", month: "long", year: "numeric",
   }).format(new Date(`${month}-01T00:00:00+05:30`));
