@@ -12,8 +12,9 @@ export function orderMetrics(order) {
   metrics[order.paymentStatus === "Paid" ? "paidCents" : "unpaidCents"] = metrics.amountCents;
   for (const product of Object.values(products)) metrics[`${product}Units`] = 0;
   for (const item of order.items || []) {
+    if (!Object.hasOwn(products, item.product)) continue;
     const key = products[item.product];
-    if (key) metrics[`${key}Units`] += Math.round(number(item.quantity) * 10000);
+    metrics[`${key}Units`] += Math.round(number(item.quantity) * 10000);
   }
   if (Object.values(metrics).some((value) => !Number.isSafeInteger(value))) throw new Error("Customer summary exceeds safe numeric range");
   return metrics;
