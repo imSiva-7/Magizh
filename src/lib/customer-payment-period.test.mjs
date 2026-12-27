@@ -8,6 +8,18 @@ import {
   matchesPeriodActivity,
 } from "./customer-payment-period.mjs";
 
+test("receipt-only days show signed corrections in chronological order", () => {
+  const trends = paymentCardTrends([{ receiptsDaily: [
+    { date: "2026-12-03", receivedAmount: -2.15 },
+    { date: "2026-12-01", receivedAmount: 7.25 },
+  ] }]);
+  assert.deepEqual(trends.netChange, [
+    { date: "2026-12-01", value: -7.25 },
+    { date: "2026-12-03", value: 2.15 },
+  ]);
+  assert.deepEqual(trends.totalOrders.map(point => point.value), [0, 0]);
+});
+
 test("period and daily counts add numeric strings as numbers", () => {
   const date = "2026-10-15";
   const customers = [
