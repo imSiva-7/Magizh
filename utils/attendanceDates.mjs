@@ -5,11 +5,7 @@ export function attendanceToday(now = new Date()) {
 }
 
 export function formatAttendanceDate(value) {
-  if (!value) return "—";
-  if (!Number.isFinite(new Date(value).getTime())) return "—";
-  // Device day keys are already Indian calendar dates; never shift them.
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : attendanceToday(new Date(value));
-  return formatDateForDisplay(date);
+  return formatDateForDisplay(value) || "—";
 }
 
 export function formatAttendanceMonth(month) {
