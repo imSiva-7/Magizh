@@ -12,7 +12,12 @@ export async function applyStockMovement(db, entries, deltas) {
     if (!Number.isFinite(balance) || !Number.isFinite(delta)) throw new Error("Stock contains an invalid quantity");
     next[field] = roundStockQuantity(balance + delta);
   }
-  await db.collection("stock_ledger").insertMany(entries.map(entry => ({ ...entry, quantity: roundStockQuantity(entry.quantity) })));
+  const ledger = entries.map(entry => {
+    const quantity = roundStockQuantity(entry.quantity);
+    if (!Number.isFinite(quantity)) throw new Error("Stock contains an invalid quantity");
+    return { ...entry, quantity };
+  });
+  await db.collection("stock_ledger").insertMany(ledger);
   await db.collection("stock_balance").updateOne(
     { _id: "current" }, { $set: next }, { upsert: true },
   );
