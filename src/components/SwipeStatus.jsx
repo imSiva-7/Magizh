@@ -20,11 +20,12 @@ export default function SwipeStatus({ onRefresh }) {
     return () => clearTimeout(timer);
   }, [load]);
 
-  const retry = useCallback(async (id = "", decision, version) => {
+  const retry = useCallback(async (id = "", decision, version, order) => {
     setBusy(true);
     try {
       const res = await fetch("/api/admin/swipe", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, decision, version }),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, decision, version, orderId: order?._id, total: order?.totalAmount }),
       });
       if (!res.ok) throw new Error();
       await load();
@@ -41,7 +42,15 @@ export default function SwipeStatus({ onRefresh }) {
     return () => clearInterval(timer);
   }, [status?.enabled, busy, retry]);
 
-  if (!status?.enabled) return null;
+  if (!status) return error ? <p role="alert">Swipe status unavailable. <button type="button" onClick={load}>Retry</button></p> : null;
+  if (!status.enabled) return (
+    <details data-filter="card">
+      <summary>Swipe sync is off</summary>
+      {!status.tokenConfigured && <p>Set SWIPE_API_TOKEN in Vercel Production.</p>}
+      {!status.switchEnabled && <p>Set SWIPE_SYNC_ENABLED to true in Vercel Production.</p>}
+      <p>Redeploy after saving. Orders created while sync is off need to be sent individually.</p>
+    </details>
+  );
   return (
     <details data-filter="card" onToggle={event => { if (event.currentTarget.open) load(); }}>
       <summary>Swipe · {status.pending} pending · {status.review} need review{status.scan?.error && " · Check failed"}</summary>
@@ -53,6 +62,16 @@ export default function SwipeStatus({ onRefresh }) {
         {busy ? "Syncing…" : "Sync invoices now"}
       </button>
       {error && <p role="alert">Could not refresh Swipe status.</p>}
+      {status.unsent?.length > 0 && <details>
+        <summary>Recent orders without a Swipe link ({status.unsent.length})</summary>
+        <p>Check Swipe first. Sending creates a real invoice and may deduct Swipe inventory.</p>
+        {status.unsent.map(order => <p key={order._id}>
+          {order.date} · {order.customerName} · ₹{order.totalAmount}{" "}
+          <button type="button" data-button="secondary" disabled={busy} onClick={() => {
+            if (window.confirm(`Create a new Swipe invoice for ${order.customerName} for ₹${order.totalAmount}? Only continue if it is missing in Swipe.`)) retry("", undefined, undefined, order);
+          }}>Send to Swipe</button>
+        </p>)}
+      </details>}
       {status.issues.map(job => (
         <div key={job._id}>
           {job.serial || "MD" + job.sequence} · {job.error}{" "}
