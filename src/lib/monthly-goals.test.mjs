@@ -10,6 +10,10 @@ test("goals allow independent clearing and require positive whole cents", () => 
   }
 });
 
+test("invalid goal dates leave all period fields empty", () => {
+  assert.deepEqual(currentGoalPeriod("2026-02-30"), { month: "", startDate: "", throughDate: "" });
+});
+
 test("goal periods reset at midnight in India", () => {
   assert.equal(currentGoalPeriod("2026-12-31T18:29:59Z").month, "2026-12");
   assert.deepEqual(currentGoalPeriod("2026-12-31T18:30:00Z"), {

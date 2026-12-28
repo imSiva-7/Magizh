@@ -2,6 +2,7 @@ import { getTodayDate } from "./india-date.mjs";
 
 export function currentGoalPeriod(now = new Date()) {
   const throughDate = getTodayDate(now);
+  if (!throughDate) return { month: "", startDate: "", throughDate: "" };
   const month = throughDate.slice(0, 7);
   return { month, startDate: `${month}-01`, throughDate };
 }
