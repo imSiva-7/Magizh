@@ -1,4 +1,5 @@
 "use client";
+import { importedFromSwipe } from "@/lib/order-origin";
 import CalendarInput from "@/components/CalendarInput";
 import SummaryStat from "@/components/SummaryStat";
 import summaryStyles from "@/app/page.module.css";
@@ -8,6 +9,7 @@ import DataSkeleton from "@/components/DataSkeleton";
 import CustomerCharts from "@/components/CustomerCharts";
 import { formatStat } from "@/utils/formatNumberWithComma";
 import NewCustomerOrder from "@/components/NewCustomerOrder";
+import SwipeStatus from "@/components/SwipeStatus";
 import Gstr1Export from "@/components/Gstr1Export";
 import { useEntryForm } from "@/lib/use-entry-form";
 import { useHistoryDateFilters } from "@/lib/use-history-date-filters";
@@ -305,6 +307,7 @@ function OrderHistoryContent() {
       <div className={styles.page_header}>
         <h1 className={styles.page_title}>Order History</h1>
       </div>
+        {canViewSummary && <SwipeStatus onRefresh={fetchHistory} />}
 
       {showNewOrder && (
         <NewCustomerOrder
@@ -580,6 +583,7 @@ function OrderHistoryContent() {
                       >
                         {order.customerName}
                       </Link>
+                      {order.swipeSerial && <div><small>Swipe {order.swipeType === "invoice" ? "bill" : "order"} · {order.swipeSerial}</small></div>}
                     </td>
                     <td className={styles.total_cell}>
                       ₹
@@ -619,7 +623,7 @@ function OrderHistoryContent() {
                     </AdminSummary>
                     <td className={styles.comment_cell}>
                       <CommentEditor
-                        canEdit={session?.user?.role === "admin"}
+                        canEdit={session?.user?.role === "admin" && !importedFromSwipe(order)}
                         orderId={order._id}
                         initialComment={order.comment}
                         onSave={handleCommentUpdate}

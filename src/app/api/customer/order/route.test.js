@@ -3,7 +3,8 @@ jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
 beforeEach(() => { getServerSession.mockResolvedValue({ user: { role: "admin" } }); });
 import { ObjectId } from "mongodb";
-import { POST, PUT, DELETE, GET } from "./route";
+import { POST, PUT, DELETE, GET, PATCH } from "./route";
+import { importedFromSwipe } from "@/lib/order-origin";
 import getDatabase from "@/database/connectToMongoDB";
 
 jest.mock("@/database/connectToMongoDB", () => ({ __esModule: true, default: jest.fn() }));
@@ -16,7 +17,8 @@ function database(stock, retry = false) {
     if (Array.isArray(value)) return value.map(clone);
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)]));
   };
-  const matches = (row, query) => Object.entries(query).every(([key, value]) => String(row[key]) === String(value));
+  const matches = (row, query) => Object.entries(query).every(([key, value]) =>
+    value?.$in ? value.$in.some(id => String(row[key]) === String(id)) : String(row[key]) === String(value));
   const db = { client: { startSession: () => ({
     async withTransaction(action) {
       const previous = clone(state);
@@ -56,6 +58,19 @@ function database(stock, retry = false) {
 }
 
 const request = () => ({ json: async () => ({ customerId: new ObjectId().toHexString(), date: "2026-10-16", affectStockValue: true, items: [{ product: "Butter", quantity: 2, ratePerUnit: 50, totalAmount: 100 }], totalAmount: 100 }) });
+
+test.each([{ source: "swipe" }, { swipeHash: "abc", swipeReference: "" }])("protect imported orders from direct and mixed edits %j", async origin => {
+  const db = database(1);
+  getDatabase.mockResolvedValue(db);
+  const id = new ObjectId(), local = { _id: new ObjectId(), swipeHash: "xyz", swipeSerial: "MD1" };
+  db.state().orders.push(local, { _id: id, ...origin });
+  expect(importedFromSwipe(local)).toBe(false);
+  const edit = await PUT({ url: "http://localhost/api/customer/order?id=" + id, json: async () => ({ comment: "edited" }) });
+  expect(edit.status).toBe(409);
+  const bulk = await PATCH({ json: async () => ({ orderIds: [String(local._id), String(id)], status: "Paid" }) });
+  expect(bulk.status).toBe(409);
+  expect(db.state().orders).toEqual([local, { _id: id, ...origin }]);
+});
 
 test("splitting the same product across lines cannot bypass the order quantity maximum", async () => {
   const db = database(1);

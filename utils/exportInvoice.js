@@ -162,7 +162,12 @@ export const exportInvoiceToPDF = async (
 
     doc.text("Invoice Date:", rightBoxX + 5, startY + 16);
     doc.setFont("helvetica", "bold");
-    doc.text(formatDateForDisplay(new Date()), rightBoxX + 35, startY + 16);
+    const linked = orders.length === 1 && orders[0].swipeSerial ? orders[0] : null;
+    doc.text(formatDateForDisplay(linked?.date || new Date()), rightBoxX + 35, startY + 16);
+    if (linked) {
+      doc.text(linked.swipeType === "invoice" ? "Swipe bill:" : "Swipe order:", rightBoxX + 5, startY + 29);
+      doc.text(String(linked.swipeSerial), rightBoxX + 35, startY + 29, { maxWidth: boxWidth - 40 });
+    }
 
     doc.setFont("helvetica", "normal");
     doc.text("Period:", rightBoxX + 5, startY + 22);

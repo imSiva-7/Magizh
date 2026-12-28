@@ -1,4 +1,5 @@
 "use client";
+import { importedFromSwipe } from "@/lib/order-origin";
 import CategoryBadge from "@/components/CategoryBadge";
 import { QUANTITY_LIMIT, QUANTITY_LIMIT_MESSAGE } from "@/lib/record-limits.mjs";
 import CalendarInput from "@/components/CalendarInput";
@@ -302,17 +303,23 @@ function OrdersContent() {
       setErrors((prev) => ({ ...prev, [productName]: null }));
   };
 
+  const gstRate = editingId.swipeHash ? editingId.gstRate ?? GST_RATE : GST_RATE;
+  const priceFor = useCallback(product => {
+    const saved = editingId.swipeHash && editingId.items?.find(item => item.product === product.name);
+    return saved?.ratePerUnit ?? data.customer?.[product.priceKey];
+  }, [editingId, data.customer]);
+
   const orderTotal = useMemo(() => {
     let subtotal = 0;
     PRODUCT_FIELDS.forEach((product) => {
-      const price = data.customer?.[product.priceKey] || 0;
+      const price = priceFor(product) || 0;
       const qty = parseFloat(quantities[product.name] || 0);
       if (qty > 0) subtotal += price * qty;
     });
     return orderForm.gstType === "exclusive"
-      ? subtotal * (1 + GST_RATE / 100)
+      ? subtotal * (1 + gstRate / 100)
       : subtotal;
-  }, [data.customer, quantities, orderForm.gstType]);
+  }, [priceFor, gstRate, quantities, orderForm.gstType]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -414,11 +421,11 @@ function OrdersContent() {
 
     const items = [];
     PRODUCT_FIELDS.forEach((product) => {
-      const price = data.customer[product.priceKey] || 0;
+      const price = priceFor(product) || 0;
       const quantity = parseFloat(quantities[product.name] || 0);
       if (quantity > 0) {
         let total = price * quantity;
-        if (orderForm.gstType === "exclusive") total *= 1 + GST_RATE / 100;
+        if (orderForm.gstType === "exclusive") total *= 1 + gstRate / 100;
         items.push({
           product: product.name,
           quantity,
@@ -444,7 +451,7 @@ function OrdersContent() {
         totalAmount: orderTotal,
         paymentStatus: orderForm.paymentStatus,
         actionDoneBy: session?.user?.email,
-        gstRate: GST_RATE,
+        gstRate,
         gstType: orderForm.gstType,
         affectStockValue: orderForm.affectStockValue,
       };
@@ -584,8 +591,8 @@ function OrdersContent() {
                 onChange={(e) =>
                   handleQuantityChange(product.name, e.target.value)
                 }
-                placeholder={customerPricePlaceholder(data.customer?.[product.priceKey], averagePrices[product.name])}
-                title={customerPricePlaceholder(data.customer?.[product.priceKey], averagePrices[product.name])}
+                placeholder={customerPricePlaceholder(priceFor(product), averagePrices[product.name])}
+                title={customerPricePlaceholder(priceFor(product), averagePrices[product.name])}
                 error={errors[product.name]}
                 disabled={submitting || loading}
               />
@@ -614,7 +621,7 @@ function OrdersContent() {
                 className={styles.select_input}
                 disabled={submitting || loading}
               >
-                {GST_OPTIONS.map((opt) => (
+                {gstRate === 0 ? <option value={orderForm.gstType}>No GST (0%)</option> : GST_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -865,9 +872,8 @@ function OrdersContent() {
                                 <button data-button="menu"
                                   onClick={() => handleEdit(order)}
                                   className={styles.actionEditButton}
-                                  disabled={
-                                    loading
-                                  }
+                                  disabled={loading || importedFromSwipe(order)}
+                                  title={importedFromSwipe(order) ? "Imported from Swipe" : undefined}
                                 >
                                   Edit
                                 </button>

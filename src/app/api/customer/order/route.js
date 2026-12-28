@@ -1,11 +1,17 @@
-import { createCustomerOrder, applyOrderToTotals, applyStockChanges, productToStockField, normalizeOrderItems, orderAffectedStock } from "@/lib/customer-order-write";
-import { roundStockQuantity } from "@/lib/stock-movements.mjs";
+import { createCustomerOrder, applyOrderToTotals, applyStockChanges, productToStockField, updateOrder, orderAffectedStock } from "@/lib/customer-order-write";
+import { editsEnabled, queueLocalEdit } from "@/lib/swipe-edits";
 import { requireAdmin, requireStaff } from "@/lib/mutation-auth";
 import { NextResponse } from "next/server";
 import getDatabase from "@/database/connectToMongoDB";
 import { ObjectId } from "mongodb";
 import { withCustomerTransaction } from "@/lib/customer-transaction.mjs";
+import { scheduleSwipe } from "@/lib/swipe-sync";
+import { importedFromSwipe } from "@/lib/order-origin";
 import { updateCustomerSummaries } from "@/lib/customer-summaries.mjs";
+
+function swipeEditDenied() {
+  return NextResponse.json({ error: "Orders imported from Swipe cannot be edited here." }, { status: 409 });
+}
 
 
 // -------------------------------------------------------------------
@@ -86,10 +92,9 @@ export async function POST(request) {
   try {
     const data = await request.json();
     const database = await getDatabase();
-    return await withCustomerTransaction(database, async (db) => {
-
-      return createCustomerOrder(db, data);
-    });
+    const response = await withCustomerTransaction(database, db => createCustomerOrder(db, data));
+    if (response.status === 201) scheduleSwipe(database);
+    return response;
   } catch (error) {
     console.error(`${METHOD} error:`, error);
     return NextResponse.json(
@@ -110,7 +115,7 @@ export async function PUT(request) {
   try {
     const data = await request.json();
     const database = await getDatabase();
-    return await withCustomerTransaction(database, async (db) => {
+    const response = await withCustomerTransaction(database, async (db) => {
       const { searchParams } = new URL(request.url);
       const id = searchParams.get("id");
 
@@ -128,128 +133,17 @@ export async function PUT(request) {
         return NextResponse.json({ error: "Order not found" }, { status: 404 });
       }
 
-      // --- build update fields ---
-      const updateData = { updatedAt: new Date() };
-      if (data.gstType !== undefined) {
-        if (!["inclusive", "exclusive"].includes(data.gstType)) return NextResponse.json({ error: "Invalid GST option" }, { status: 400 });
-        updateData.gstType = data.gstType;
-        updateData.gstRate = 5;
+      if (importedFromSwipe(oldOrder)) return swipeEditDenied();
+
+      const updated = await updateOrder(db, oldOrder, data);
+      if (updated.status >= 400) return updated;
+      if (oldOrder.swipeHash && editsEnabled()) {
+        await queueLocalEdit(db, oldOrder, updated);
       }
-
-      if (data.date !== undefined) updateData.date = data.date;
-      if (data.paymentStatus !== undefined) updateData.paymentStatus = data.paymentStatus;
-      if (data.comment !== undefined) updateData.comment = data.comment?.trim() || "";
-      if (data.actionDoneBy !== undefined) updateData.actionDoneBy = data.actionDoneBy?.trim() || "";
-
-      // New affectStockValue flag
-      if (data.affectStockValue !== undefined && typeof data.affectStockValue !== "boolean") {
-        return NextResponse.json({ error: "Affect stock must be true or false" }, { status: 400 });
-      }
-      const oldAffected = await orderAffectedStock(db, oldOrder);
-      const newAffectStock = data.affectStockValue !== undefined ? data.affectStockValue === true : oldAffected;
-      updateData.affectStockValue = newAffectStock;
-
-      let newItems = null;
-      if (data.items !== undefined) {
-        try { newItems = normalizeOrderItems(data.items); }
-        catch (error) { return NextResponse.json({ error: error.message }, { status: 400 }); }
-        updateData.items = newItems;
-        updateData.totalAmount = newItems.reduce((sum, item) => sum + item.totalAmount, 0);
-      }
-
-      // --- perform update on orders collection ---
-      await db.collection("orders").updateOne(
-        { _id: new ObjectId(id) },
-        { $set: updateData }
-      );
-
-      // --- stock adjustment logic (unchanged) ---
-      if (oldAffected && (newItems || newAffectStock === false)) {
-        const reversalEntries = [];
-        const reversalInc = {};
-
-        for (const item of (oldOrder.items || [])) {
-          const stockField = Object.hasOwn(productToStockField, item.product) ? productToStockField[item.product] : null;
-          if (!stockField) continue;
-
-          const qty = parseFloat(item.quantity);
-          if (!Number.isFinite(qty) || qty <= 0) continue;
-
-          reversalEntries.push({
-            type: "reversal",
-            product: stockField,
-            quantity: qty,
-            date: oldOrder.date,
-            referenceId: new ObjectId(id),
-            actionDoneBy: data.actionDoneBy?.trim() || "",
-            createdAt: new Date(),
-          });
-
-          reversalInc[stockField] = (reversalInc[stockField] || 0) + qty;
-        }
-
-        if (Object.keys(reversalInc).length > 0) {
-          await applyStockChanges(db, reversalEntries, reversalInc);
-        }
-      }
-
-      if (newAffectStock && (newItems || !oldAffected)) {
-        const deductionEntries = [];
-        const deductionInc = {};
-
-        for (const item of (newItems || oldOrder.items || [])) {
-          const stockField = Object.hasOwn(productToStockField, item.product) ? productToStockField[item.product] : null;
-          if (!stockField) continue;
-
-          const qty = parseFloat(item.quantity);
-          if (!Number.isFinite(qty) || qty <= 0) continue;
-
-          deductionEntries.push({
-            type: "order",
-            product: stockField,
-            quantity: -qty,
-            date: updateData.date || oldOrder.date,
-            referenceId: new ObjectId(id),
-            actionDoneBy: data.actionDoneBy?.trim() || "",
-            createdAt: new Date(),
-          });
-
-          deductionInc[stockField] = (deductionInc[stockField] || 0) - qty;
-        }
-
-        if (Object.keys(deductionInc).length > 0) {
-          const currentBalance = await db.collection("stock_balance").findOne({ _id: "current" });
-          for (const [field, delta] of Object.entries(deductionInc)) {
-            const current = currentBalance?.[field] || 0;
-            if (roundStockQuantity(Number(current) + delta) < 0) {
-              return NextResponse.json(
-                { error: `Insufficient stock for ${field} after update. Available: ${current}` },
-                { status: 400 }
-              );
-            }
-          }
-
-          await applyStockChanges(db, deductionEntries, deductionInc);
-        }
-      }
-
-      // --- update total_orders: reverse old order and add new order ---
-      await applyOrderToTotals(db, oldOrder, "remove");
-
-      // Construct new order object for totals (we can use the updated data, but need the original customerId and other fields)
-      const updatedOrderData = {
-        ...oldOrder,
-        ...updateData,
-        customerId: oldOrder.customerId, // ensure we use the old customerId (if it hasn't changed)
-        items: newItems || oldOrder.items,
-        totalAmount: updateData.totalAmount !== undefined ? updateData.totalAmount : oldOrder.totalAmount,
-      };
-
-      await applyOrderToTotals(db, updatedOrderData, "add");
-      await updateCustomerSummaries(db, [oldOrder], [updatedOrderData]);
-
       return NextResponse.json({ message: "Order updated successfully" });
     });
+    if (response.status === 200 && editsEnabled()) scheduleSwipe(database);
+    return response;
   } catch (error) {
     console.error(`${METHOD} error:`, error);
     return NextResponse.json({ error: "Update failed" }, { status: 500 });
@@ -397,6 +291,7 @@ export async function PATCH(request) {
       }
 
       const previousOrders = await db.collection("orders").find({ _id: { $in: validObjectIds } }).toArray();
+      if (previousOrders.some(importedFromSwipe)) return swipeEditDenied();
       const result = await db
         .collection("orders")
         .updateMany({ _id: { $in: validObjectIds } }, { $set: updateFields });

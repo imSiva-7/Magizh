@@ -6,6 +6,7 @@ import { updateCustomerSummaries } from "@/lib/customer-summaries.mjs";
 import { applyStockMovement, roundStockQuantity } from "@/lib/stock-movements.mjs";
 
 import { STOCK_PRODUCTS } from "@/lib/stock";
+import { enqueueOrder, swipeEnabled } from "@/lib/swipe-queue";
 
 export const productToStockField = Object.fromEntries(STOCK_PRODUCTS.map(({ name, field }) => [name, field]));
 
@@ -189,7 +190,7 @@ export async function createCustomerOrder(db, data, metadata = {}) {
         items: normalizedItems,
         totalAmount: Number(totalAmount),
         gstType: data.gstType || "inclusive",
-        gstRate: 5,
+        gstRate: metadata.gstRate ?? 5,
         paymentStatus: paymentStatus || "Not Paid",
         comment: comment?.trim() || "",
         actionDoneBy: actionDoneBy?.trim() || "",
@@ -200,6 +201,9 @@ export async function createCustomerOrder(db, data, metadata = {}) {
 
       // --- insert order ---
       const result = await db.collection("orders").insertOne(orderData);
+      if (!metadata.swipeHash && swipeEnabled()) {
+        await enqueueOrder(db, result.insertedId, data.swipeDocumentType);
+      }
 
       // --- stock deduction (only if affectStockValue is true) ---
       if (orderData.affectStockValue) {
@@ -257,4 +261,130 @@ export async function createCustomerOrder(db, data, metadata = {}) {
         },
         { status: 201 }
       );
+}
+
+// Caller supplies the transaction and verifies edit permissions.
+export async function updateOrder(db, oldOrder, data, remote = false) {
+  const id = oldOrder._id;
+  // --- build update fields ---
+  const updateData = { updatedAt: new Date() };
+  if (data.gstType !== undefined) {
+    if (!["inclusive", "exclusive"].includes(data.gstType)) return NextResponse.json({ error: "Invalid GST option" }, { status: 400 });
+    updateData.gstType = data.gstType;
+    updateData.gstRate = remote ? data.gstRate : oldOrder.swipeHash ? oldOrder.gstRate : 5;
+  }
+
+  if (data.date !== undefined) updateData.date = data.date;
+  if (data.paymentStatus !== undefined) updateData.paymentStatus = data.paymentStatus;
+  if (data.comment !== undefined) updateData.comment = data.comment?.trim() || "";
+  if (data.actionDoneBy !== undefined) updateData.actionDoneBy = data.actionDoneBy?.trim() || "";
+
+  // New affectStockValue flag
+  if (data.affectStockValue !== undefined && typeof data.affectStockValue !== "boolean") {
+    return NextResponse.json({ error: "Affect stock must be true or false" }, { status: 400 });
+  }
+  const oldAffected = await orderAffectedStock(db, oldOrder);
+  const newAffectStock = data.affectStockValue !== undefined ? data.affectStockValue === true : oldAffected;
+  updateData.affectStockValue = newAffectStock;
+
+  let newItems = null;
+  if (data.items !== undefined) {
+    try { newItems = normalizeOrderItems(data.items); }
+    catch (error) { return NextResponse.json({ error: error.message }, { status: 400 }); }
+    updateData.items = newItems;
+    updateData.totalAmount = newItems.reduce((sum, item) => sum + item.totalAmount, 0);
+  }
+
+  // --- perform update on orders collection ---
+  await db.collection("orders").updateOne(
+    { _id: new ObjectId(id) },
+    { $set: updateData }
+  );
+
+  // --- stock adjustment logic (unchanged) ---
+  if (oldAffected && (newItems || newAffectStock === false)) {
+    const reversalEntries = [];
+    const reversalInc = {};
+
+    for (const item of (oldOrder.items || [])) {
+      const stockField = Object.hasOwn(productToStockField, item.product) ? productToStockField[item.product] : null;
+      if (!stockField) continue;
+
+      const qty = parseFloat(item.quantity);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+
+      reversalEntries.push({
+        type: "reversal",
+        product: stockField,
+        quantity: qty,
+        date: oldOrder.date,
+        referenceId: new ObjectId(id),
+        actionDoneBy: data.actionDoneBy?.trim() || "",
+        createdAt: new Date(),
+      });
+
+      reversalInc[stockField] = (reversalInc[stockField] || 0) + qty;
+    }
+
+    if (Object.keys(reversalInc).length > 0) {
+      await applyStockChanges(db, reversalEntries, reversalInc);
+    }
+  }
+
+  if (newAffectStock && (newItems || !oldAffected)) {
+    const deductionEntries = [];
+    const deductionInc = {};
+
+    for (const item of (newItems || oldOrder.items || [])) {
+      const stockField = Object.hasOwn(productToStockField, item.product) ? productToStockField[item.product] : null;
+      if (!stockField) continue;
+
+      const qty = parseFloat(item.quantity);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+
+      deductionEntries.push({
+        type: "order",
+        product: stockField,
+        quantity: -qty,
+        date: updateData.date || oldOrder.date,
+        referenceId: new ObjectId(id),
+        actionDoneBy: data.actionDoneBy?.trim() || "",
+        createdAt: new Date(),
+      });
+
+      deductionInc[stockField] = (deductionInc[stockField] || 0) - qty;
+    }
+
+    if (Object.keys(deductionInc).length > 0) {
+      const currentBalance = await db.collection("stock_balance").findOne({ _id: "current" });
+      for (const [field, delta] of Object.entries(deductionInc)) {
+        const current = currentBalance?.[field] || 0;
+        if (roundStockQuantity(Number(current) + delta) < 0) {
+          return NextResponse.json(
+            { error: `Insufficient stock for ${field} after update. Available: ${current}` },
+            { status: 400 }
+          );
+        }
+      }
+
+      await applyStockChanges(db, deductionEntries, deductionInc);
+    }
+  }
+
+  // --- update total_orders: reverse old order and add new order ---
+  await applyOrderToTotals(db, oldOrder, "remove");
+
+  // Construct new order object for totals (we can use the updated data, but need the original customerId and other fields)
+  const updatedOrderData = {
+    ...oldOrder,
+    ...updateData,
+    customerId: oldOrder.customerId, // ensure we use the old customerId (if it hasn't changed)
+    items: newItems || oldOrder.items,
+    totalAmount: updateData.totalAmount !== undefined ? updateData.totalAmount : oldOrder.totalAmount,
+  };
+
+  await applyOrderToTotals(db, updatedOrderData, "add");
+  await updateCustomerSummaries(db, [oldOrder], [updatedOrderData]);
+
+  return updatedOrderData;
 }

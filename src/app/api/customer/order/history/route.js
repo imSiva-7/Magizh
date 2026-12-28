@@ -31,7 +31,7 @@ export async function GET(request) {
       {
         $facet: {
           orders: [
-            { $project: { _id: { $toString: "$_id" }, customerId: { $toString: "$customerId" }, customerName: 1, date: 1, totalAmount: 1, paymentStatus: 1, items: 1, comment: 1 } }
+            { $project: { _id: { $toString: "$_id" }, customerId: { $toString: "$customerId" }, customerName: 1, date: 1, totalAmount: 1, paymentStatus: 1, items: 1, comment: 1, swipeSerial: 1, swipeType: 1, invoiceNumber: 1, source: 1, swipeHash: 1, swipeReference: 1 } }
           ],
           summary: [
             {
