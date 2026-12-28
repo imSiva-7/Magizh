@@ -4,6 +4,16 @@ import { ObjectId } from "mongodb";
 import { buildCustomerSummary, updateCustomerSummaries } from "./customer-summaries.mjs";
 import { withCustomerTransaction } from "./customer-transaction.mjs";
 
+test("summaries isolate customers and ignore product names inherited from Object", () => {
+  const order = { customerId: "a", totalAmount: 45, items: [
+    { product: "constructor", quantity: 5 }, { product: "Milk", quantity: 2 },
+  ] };
+  const summary = buildCustomerSummary("a", [order]);
+  assert.equal(summary.quantities.milk, 2);
+  assert.equal(summary.totalItems, 2);
+  assert.throws(() => buildCustomerSummary("b", [order]), /Cannot mix customers/);
+});
+
 test("summaries keep product units separate and sum repeated products without rounding drift", () => {
   const id = new ObjectId();
   const summary = buildCustomerSummary(id, [
