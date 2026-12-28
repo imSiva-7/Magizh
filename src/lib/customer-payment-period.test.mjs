@@ -20,6 +20,14 @@ test("receipt-only days show signed corrections in chronological order", () => {
   assert.deepEqual(trends.totalOrders.map(point => point.value), [0, 0]);
 });
 
+test("payment charts keep leap days and omit nonexistent dates", () => {
+  const trends = paymentCardTrends([{
+    salesDaily: [{ date: "2026-02-29", totalAmount: 10 }],
+    receiptsDaily: [{ date: "2024-02-29", receivedAmount: 4 }],
+  }]);
+  assert.deepEqual(trends.netChange, [{ date: "2024-02-29", value: -4 }]);
+});
+
 test("period and daily counts add numeric strings as numbers", () => {
   const date = "2026-10-15";
   const customers = [

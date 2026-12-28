@@ -6,14 +6,16 @@ const publicMoney = (field) => ({
   $convert: { input: { $round: [field, 2] }, to: "double" },
 });
 
+function validPaymentDate(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
 export function paymentPeriodRange(startDate, endDate) {
-  const valid = (date) =>
-    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    Number.isFinite(Date.parse(`${date}T00:00:00Z`)) &&
-    new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date;
   if (
-    (startDate && !valid(startDate)) ||
-    (endDate && !valid(endDate)) ||
+    (startDate && !validPaymentDate(startDate)) ||
+    (endDate && !validPaymentDate(endDate)) ||
     (startDate && endDate && startDate > endDate)
   )
     throw Object.assign(new Error("Invalid date range"), { status: 400 });
@@ -180,7 +182,7 @@ export function combinePaymentPeriod(orders, receipts) {
 export function paymentCardTrends(customers) {
   const days = new Map();
   const get = (date) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return null;
+    if (!validPaymentDate(date)) return null;
     if (!days.has(date))
       days.set(date, { date, totalOrders: 0, sales: 0, receipts: 0 });
     return days.get(date);
