@@ -1,5 +1,6 @@
 "use client";
 import AdminSummary from "@/components/AdminSummary";
+import NightShiftAlert from "@/components/NightShiftAlert";
 import { useSession } from "next-auth/react";
 import AttendanceTimeEditor, { AttendanceTimeActions } from "@/components/AttendanceTimeEditor";
 import CalendarInput from "@/components/CalendarInput";
@@ -127,6 +128,7 @@ export default function AttendanceHistoryPage() {
             <option value="all">All attendance</option>
             <option value="complete">Complete</option>
             <option value="incomplete">Missing checkout</option>
+            <option value="review">Night shift review</option>
           </select>
         </div>
         <div data-filter="actions" className={styles.historyControlActions}>
@@ -135,6 +137,7 @@ export default function AttendanceHistoryPage() {
         </div>
       </div></AdminSummary>
 
+      {!loading && !error && <NightShiftAlert rows={data.records} />}
       <EmployeeLeaderboard month={month} state={ranking} />
 
       {loading ? (
@@ -153,7 +156,7 @@ export default function AttendanceHistoryPage() {
           <div data-fade-up="" className={styles.historyGroups}>
             {groups.map(({ date, label, records, totalHours }) => (
               <section key={date} className={styles.historyGroup} aria-labelledby={`attendance-date-${date}`}>
-                <div className={styles.historyGroupHeader}>
+                <div className={`${styles.historyGroupHeader} ${records.some(record => record.nightShiftReviews) ? styles.reviewHeader : ""}`}>
                   <h2 id={`attendance-date-${date}`} className={styles.historyDateTitle}><time dateTime={date}>{label}</time></h2>
                   {date !== today && (
                     <span className={styles.historyDayHours}>Total hours: {formatAttendanceHours(totalHours, { zeroLabel: "-" })}</span>
@@ -163,10 +166,11 @@ export default function AttendanceHistoryPage() {
                   <table data-numeric-columns="4" className={styles.attendanceTable}>
                     <thead><tr><th scope="col">Employee</th><th scope="col">Check in</th><th scope="col">Check out</th><th scope="col">Hours</th>{isAdmin && <th scope="col">Actions</th>}</tr></thead>
                     <tbody>{records.map((record, index) => (
-                      <tr key={`${record.empID}-${date}-${index}`}>
+                      <tr key={`${record.empID}-${date}-${index}`} id={`review-${record.empID}-${date}`} className={record.nightShiftReviews ? styles.reviewRow : ""}>
                         <td className={styles.nameCell}>
                           <Link href={`/employee/attendance?empID=${encodeURIComponent(record.empID)}&month=${month}`} className={styles.historyEmployee} title={record.name || record.empID}>{record.name || record.empID}</Link>
                           <span className={styles.historyEmployeeId}>{record.empID}</span>
+                          {record.nightShiftReviews && <span className={styles.reviewBadge}>⚠ Review</span>}
                         </td>
                         <td className={styles.historyTimeCell}>{record.checkIn ? <span className={styles.checkInTime}>{formatTime(record.checkIn)}</span> : "—"}</td>
                         <td className={styles.historyTimeCell}>{record.checkOut ? <span className={styles.checkOutTime}>{formatTime(record.checkOut)}{record.checkOutNextDay && <span className={styles.nextDayMarker}> (+1 day)</span>}</span> : record.checkIn ? <span className={styles.missingBadge}>Missing</span> : "—"}</td>

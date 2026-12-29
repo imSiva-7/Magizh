@@ -1,4 +1,5 @@
 import { requireSummaryAdmin } from "@/lib/summary-auth";
+import { reviewBoundaryFields } from "@/lib/attendance-review";
 import { NextResponse } from "next/server";
 import getDatabase from "@/database/connectToMongoDB";
 import { getTodayDate } from "@/lib/india-date.mjs";
@@ -10,7 +11,7 @@ import { buildPayroll, validMonth } from "@/lib/payroll";
  *   &startDate=YYYY-MM-DD  (optional — clips within the month)
  *   &endDate=YYYY-MM-DD    (optional)
  *   &search=ravi           (optional — matches name or empID, case-insensitive)
- *   &status=complete|incomplete  (optional)
+ *   &status=complete|incomplete|review  (optional)
  *
  * Returns a flattened list of recorded check-ins for the month,
  * plus a summary of the whole result set.
@@ -45,7 +46,7 @@ export async function GET(request) {
     const term = search?.trim().toLowerCase();
     const employees = await db.collection("employee").find(
       { empID: { $exists: true, $nin: [null, ""] }, [`attendance.${month}.days`]: { $exists: true } },
-      { projection: { empID: 1, name: 1, joiningDate: 1, createdAt: 1, [`attendance.${month}`]: 1 } },
+      { projection: { empID: 1, name: 1, joiningDate: 1, createdAt: 1, [`attendance.${month}`]: 1, ...reviewBoundaryFields(month) } },
     ).toArray();
 
     const records = [];
@@ -59,6 +60,7 @@ export async function GET(request) {
         if ((startDate && day.date < startDate) || (endDate && day.date > endDate)) continue;
         if (statusFilter === "complete" && !day.checkOut) continue;
         if (statusFilter === "incomplete" && day.checkOut) continue;
+        if (statusFilter === "review" && !day.nightShiftReviews) continue;
         records.push({ ...day, empID, name, punchCount: punches.length });
       }
     }

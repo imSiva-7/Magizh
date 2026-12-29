@@ -2,6 +2,7 @@
 import ConfirmDeleteButton from "@/components/ConfirmDeleteButton";
 import { startDeleteToast } from "@/lib/delete-toast";
 import AdminSummary from "@/components/AdminSummary";
+import NightShiftAlert from "@/components/NightShiftAlert";
 import {
   formatAttendanceHours,
   formatAttendanceAverage,
@@ -345,6 +346,7 @@ function AttendanceContent() {
       {/* Attendance Data Display */}
       {!employeesLoading && !loading && attendanceData && (
         <>
+          <NightShiftAlert rows={attendanceData.attendance} />
           {/* Employee Info Card */}
           <div data-fade-up="" className={styles.infoCard}>
             <h2>Employee Information</h2>
@@ -727,7 +729,9 @@ function AttendanceContent() {
                     {attendanceData.attendance.map((day) => (
                       <tr
                         key={day.date}
+                        id={`review-day-${day.date}`}
                         className={
+                          day.nightShiftReviews ? styles.reviewRow :
                           day.status === "paid_leave"
                             ? styles.paidLeaveRow
                             : day.status !== "present" &&
@@ -738,6 +742,7 @@ function AttendanceContent() {
                       >
                         <td className={styles.dateCell}>
                           {formatAttendanceDate(day.date)}
+                          {day.nightShiftReviews && <span className={styles.reviewBadge}>⚠ Review</span>}
                         </td>
                         <td className={styles.statusCell}>
                           {day.status !== "present" ? (

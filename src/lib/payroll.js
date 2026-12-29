@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { flagNightShifts } from "./attendance-review.js";
 import { getTodayDate as indiaDate } from "./india-date.mjs";
 import { attendanceDayHours, completedAttendanceAverage } from "../../utils/attendanceHours.js";
 
@@ -68,6 +69,7 @@ export function buildPayroll(employee, month, today) {
       status: present ? "present" : `${month}-${key}` === today ? "pending" : (++absences <= paidLeaveAllowance ? "paid_leave" : "excess_leave"),
     };
   });
+  flagNightShifts(attendance, employee.attendance, today, firstWorkDate);
   const sum = (field) =>
     attendance.reduce((total, day) => total + day[field], 0);
   const count = (status) =>

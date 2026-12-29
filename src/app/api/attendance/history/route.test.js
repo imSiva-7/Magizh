@@ -61,3 +61,22 @@ test("invalid calendar month fails before database access", async () => {
   expect((await GET({ url: "http://localhost/api/attendance/history?month=2026-13" })).status).toBe(400);
   expect(getDatabase).not.toHaveBeenCalled();
 });
+
+test("review filter matches both dates even when the morning has another punch", async () => {
+  const days = {
+    15: { checkIn: "19:00:00" },
+    16: { checkIn: "04:00:00", checkOut: "20:00" },
+    17: { checkIn: "05:00" },
+    19: { checkIn: "04:00" },
+  };
+  getDatabase.mockResolvedValue({ collection: () => ({ find: () => ({ toArray: async () => [
+    { empID: "1234", attendance: { [month]: { days } } },
+  ] }) }) });
+  const data = await (await GET(request("&status=review"))).json();
+  expect(data.records.map(row => row.date)).toEqual(["2026-10-17", "2026-10-16", "2026-10-15"]);
+  expect(data.records[1].nightShiftReviews).toHaveLength(2);
+  expect(data.records[2].nightShiftReviews[0]).toEqual({
+    start: "2026-10-15", end: "2026-10-16", from: "19:00:00", to: "04:00:00",
+  });
+  expect(data.summary.totalHours).toBe(16);
+});

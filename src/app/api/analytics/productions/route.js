@@ -14,7 +14,23 @@ const VALID_PRODUCTS = [
   "ghee",
 ];
 
-const PERCENTAGE_FIELDS = ["fat", "snf"];
+// Each reading is optional. Count only the milk with a reading for that metric.
+function qualitySums(metric) {
+  const reading = `$${metric}_percentage`;
+  const milk = { $cond: [{ $isNumber: reading }, "$milk_quantity", 0] };
+  return {
+    [`${metric}Milk`]: { $sum: milk },
+    [`${metric}Weighted`]: { $sum: { $cond: [
+      { $isNumber: reading }, { $multiply: ["$milk_quantity", reading] }, 0,
+    ] } },
+  };
+}
+
+const qualityFields = { ...qualitySums("fat"), ...qualitySums("snf") };
+
+function average(weightedSum, milk) {
+  return milk > 0 && weightedSum ? (weightedSum / milk).toFixed(2) : 0;
+}
 
 export async function GET(request) {
   const denied = await requireSummaryAdmin();
@@ -43,9 +59,7 @@ export async function GET(request) {
           batchCount: { $sum: 1 },
           // Milk quantity
           milk: { $sum: "$milk_quantity" },
-          // Fat & SNF percentages (averages)
-          fat: { $avg: "$fat_percentage" },
-          snf: { $avg: "$snf_percentage" },
+          ...qualityFields,
           // Other products
           curd: { $sum: "$curd_quantity" },
           premium_paneer: { $sum: "$premium_paneer_quantity" },
@@ -77,8 +91,7 @@ export async function GET(request) {
           butter: { $sum: "$butter_quantity" },
           cream: { $sum: "$cream_quantity" },
           ghee: { $sum: "$ghee_quantity" },
-          avgFat: { $avg: "$fat_percentage" },
-          avgSnf: { $avg: "$snf_percentage" },
+          ...qualityFields,
         },
       },
     ];
@@ -97,8 +110,6 @@ export async function GET(request) {
       butter: 0,
       cream: 0,
       ghee: 0,
-      avgFat: 0,
-      avgSnf: 0,
     };
 
     // Product breakdown for pie chart
@@ -117,8 +128,8 @@ export async function GET(request) {
       date: d._id,
       batches: d.batchCount,
       milk: d.milk || 0,
-      fat: d.fat ? d.fat.toFixed(2) : 0,
-      snf: d.snf ? d.snf.toFixed(2) : 0,
+      fat: average(d.fatWeighted, d.fatMilk),
+      snf: average(d.snfWeighted, d.snfMilk),
       curd: d.curd || 0,
       premium_paneer: d.premium_paneer || 0,
       soft_paneer: d.soft_paneer || 0,
@@ -138,8 +149,8 @@ export async function GET(request) {
         butter: overall.butter,
         cream: overall.cream,
         ghee: overall.ghee,
-        avgFat: overall.avgFat ? overall.avgFat.toFixed(2) : 0,
-        avgSnf: overall.avgSnf ? overall.avgSnf.toFixed(2) : 0,
+        avgFat: average(overall.fatWeighted, overall.fatMilk),
+        avgSnf: average(overall.snfWeighted, overall.snfMilk),
       },
       products: productBreakdown,
     });
