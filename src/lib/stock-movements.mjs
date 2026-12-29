@@ -11,6 +11,7 @@ export async function applyStockMovement(db, entries, deltas) {
     const balance = Number(current?.[field] ?? 0);
     if (!Number.isFinite(balance) || !Number.isFinite(delta)) throw new Error("Stock contains an invalid quantity");
     next[field] = roundStockQuantity(balance + delta);
+    if (!Number.isFinite(next[field])) throw new Error("Stock contains an invalid quantity");
   }
   const ledger = entries.map(entry => {
     const quantity = roundStockQuantity(entry.quantity);

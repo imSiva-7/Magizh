@@ -15,6 +15,10 @@ test("stock writes round to four decimals and invalid deltas cause no writes", a
     ["stock_balance", 1.1235],
   ]);
   await assert.rejects(applyStockMovement(db, [{ quantity: 1 }], { milk: NaN }), /invalid quantity/);
+  await assert.rejects(
+    applyStockMovement(db, [{ quantity: 1 }], { milk: Number.MAX_VALUE }),
+    /invalid quantity/,
+  );
   assert.equal(writes.length, 2);
   await assert.rejects(
     applyStockMovement(db, [{ quantity: 1 }, { quantity: "invalid" }], { milk: 1 }),
