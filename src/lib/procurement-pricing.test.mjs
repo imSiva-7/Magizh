@@ -2,10 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   priceProcurement,
+  procurementAggregatePricing,
   procurementPricing,
   truncateCalculatedRate,
   validateProcurementInput,
 } from "./procurement-pricing.mjs";
+
+test("aggregate pricing truncates the rate before valuing fractional litres", () => {
+  assert.deepEqual(procurementAggregatePricing(100, 3.5), {
+    avgRate: 28.5, totalAmount: 99.75,
+  });
+  assert.deepEqual(procurementAggregatePricing(100, 0), {
+    avgRate: 0, totalAmount: 0,
+  });
+});
 
 const input = { milkQuantity: 10, fatPercentage: 4, snfPercentage: 8.5 };
 
