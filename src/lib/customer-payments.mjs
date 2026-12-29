@@ -1,7 +1,8 @@
 export function moneyCents(value) {
   const text = String(value ?? "").trim();
   if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new Error("Enter an amount with at most two decimal places");
-  const cents = Math.round(Number(text) * 100);
+  const [whole, fraction = ""] = text.split(".");
+  const cents = Number(whole + fraction.padEnd(2, "0"));
   if (!Number.isSafeInteger(cents)) throw new Error("Amount is too large");
   return cents;
 }

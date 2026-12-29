@@ -2,6 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { accountStatus, moneyCents, paymentBalance } from "./customer-payments.mjs";
 
+test("decimal parsing preserves the last safe cent and rejects larger amounts", () => {
+  assert.equal(moneyCents("90071992547409.91"), Number.MAX_SAFE_INTEGER);
+  assert.equal(moneyCents("-0.01"), -1);
+  assert.throws(() => moneyCents("90071992547409.92"), /too large/);
+});
+
 test("a correction can reverse a credit exactly despite legacy rounding noise", () => {
   const result = paymentBalance(100, 100.30000000000001, "-0.30");
   assert.deepEqual(result, { paidAmount: 100, dueAmount: 0 });
