@@ -63,4 +63,8 @@ export function getIndiaTimePeriod(now = new Date()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: INDIA_TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(date));
   return hour >= 12 ? "PM" : "AM";
 }
-export const formatDateTimeForDisplay = value => `${formatDateForDisplay(value) || "—"}, ${formatTimeForDisplay(value)} IST`;
+export function formatDateTimeForDisplay(value) {
+  const date = asDate(value);
+  if (!date) return "—";
+  return `${formatDateForDisplay(date)}, ${formatTimeForDisplay(date)} IST`;
+}
