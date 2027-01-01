@@ -2,6 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { applyStockMovement } from "./stock-movements.mjs";
 
+test("the first movement creates balances from zero and empty batches skip storage", async () => {
+  const writes = [];
+  const db = { collection: name => ({
+    findOne: async () => null,
+    insertMany: async entries => writes.push([name, entries]),
+    updateOne: async (filter, update, options) => {
+      const { updatedAt, ...balances } = update.$set;
+      assert.ok(updatedAt instanceof Date);
+      writes.push([name, filter, balances, options]);
+    },
+  }) };
+  await applyStockMovement(null, [], {});
+  const entries = [{ quantity: 5 }, { quantity: 2 }];
+  await applyStockMovement(db, entries, { milk: 5, butter: 2 });
+  assert.deepEqual(writes, [
+    ["stock_ledger", entries],
+    ["stock_balance", { _id: "current" }, { milk: 5, butter: 2 }, { upsert: true }],
+  ]);
+});
+
 test("stock writes round to four decimals and invalid deltas cause no writes", async () => {
   const writes = [];
   const db = { collection: name => ({
