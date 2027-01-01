@@ -19,6 +19,17 @@ test("aggregate pricing truncates the rate before valuing fractional litres", ()
 
 const input = { milkQuantity: 10, fatPercentage: 4, snfPercentage: 8.5 };
 
+test("missing payloads and coercible non-numbers are invalid procurements", () => {
+  const entry = { ...input, date: "2027-01-01", time: "AM" };
+  assert.throws(() => validateProcurementInput(null), { status: 400 });
+  for (const field of Object.keys(input)) {
+    for (const value of [true, [1]]) {
+      assert.throws(() => validateProcurementInput({ ...entry, [field]: value }), { status: 400 });
+    }
+  }
+  assert.equal(validateProcurementInput({ ...entry, milkQuantity: "2.5" }).milkQuantity, 2.5);
+});
+
 test("procurement allows exactly 1,000 litres", () => {
   const entry = { ...input, date: "2026-11-28", time: "AM", milkQuantity: 1000 };
   assert.equal(validateProcurementInput(entry).milkQuantity, 1000);

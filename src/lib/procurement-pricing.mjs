@@ -42,7 +42,7 @@ export function procurementPricing(record) {
 
 export function validateProcurementInput(body) {
   if (Number(body?.milkQuantity) > QUANTITY_LIMIT) problem(PROCUREMENT_LIMIT_MESSAGE);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date || ""))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(body?.date || ""))
     problem("Invalid procurement date");
   const date = new Date(`${body.date}T00:00:00Z`);
   if (
@@ -52,7 +52,8 @@ export function validateProcurementInput(body) {
     problem("Invalid procurement date");
   if (!["AM", "PM"].includes(body.time)) problem("Time must be AM or PM");
   for (const field of ["milkQuantity", "fatPercentage", "snfPercentage"]) {
-    if (!Number.isFinite(Number(body[field])) || Number(body[field]) <= 0)
+    const value = body[field];
+    if (!["number", "string"].includes(typeof value) || !Number.isFinite(Number(value)) || Number(value) <= 0)
       problem(`Invalid ${field}`);
   }
   if (body.paymentStatus !== undefined)
