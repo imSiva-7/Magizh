@@ -8,9 +8,11 @@ import { useSession, signOut } from "next-auth/react";
 import { getTodayDate } from "@/lib/india-date.mjs";
 import styles from "@/css/header.module.css";
 
+const salesComparison = { name: "Sales vs Procurement", path: "/admin/analytics/sales-vs-procurement" };
+
 // Desktop navigation items
 const desktopNavItems = [
-  { name: "Overview", path: "/" },
+  { name: "Overview", path: "/", children: salesComparison },
   {
     name: "Productions",
     path: "/productions",
@@ -52,6 +54,7 @@ const mobileNavGroups = [
     label: "Operations",
     links: [
       { name: "Home", path: "/", adminOnly: true },
+      { ...salesComparison, adminOnly: true },
       { name: "Productions", path: "/productions" },
       { name: "Stock", path: "/stock" },
     ],
@@ -352,7 +355,7 @@ export default function Header() {
                   className={`${styles.navButton} ${
                     (
                       item.path === "/"
-                        ? pathname === "/"
+                        ? pathname === "/" || pathname === salesComparison.path
                         : pathname.startsWith(item.path)
                     )
                       ? styles.active
