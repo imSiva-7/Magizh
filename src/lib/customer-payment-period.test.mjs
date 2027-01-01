@@ -8,6 +8,18 @@ import {
   matchesPeriodActivity,
 } from "./customer-payment-period.mjs";
 
+test("global and unidentified rows cannot double count orders or receipts", () => {
+  const ids = ["global", null, "shop"];
+  const result = combinePaymentPeriod(
+    ids.map(_id => ({ _id, totalOrders: 2, totalAmount: 100 })),
+    ids.map(_id => ({ _id, receiptCount: 1, receivedAmount: 30 })),
+  );
+  assert.deepEqual(result.customers.map(row => row.customerId), ["shop"]);
+  assert.deepEqual(result.overall, {
+    totalOrders: 2, totalAmount: 100, receiptCount: 1, receivedAmount: 30, netChange: 70,
+  });
+});
+
 test("receipt-only days show signed corrections in chronological order", () => {
   const trends = paymentCardTrends([{ receiptsDaily: [
     { date: "2026-12-03", receivedAmount: -2.15 },
