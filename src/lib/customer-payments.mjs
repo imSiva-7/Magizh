@@ -1,4 +1,7 @@
 export function moneyCents(value) {
+  if (typeof value !== "number" && typeof value !== "string") {
+    throw new Error("Enter an amount with at most two decimal places");
+  }
   const text = String(value ?? "").trim();
   if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new Error("Enter an amount with at most two decimal places");
   const [whole, fraction = ""] = text.split(".");

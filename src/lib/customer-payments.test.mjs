@@ -8,6 +8,12 @@ test("decimal parsing preserves the last safe cent and rejects larger amounts", 
   assert.throws(() => moneyCents("90071992547409.92"), /too large/);
 });
 
+test("a single-item array cannot be submitted as a payment amount", () => {
+  assert.throws(() => moneyCents(["12.25"]), /Enter an amount/);
+  assert.throws(() => paymentBalance(50, 0, [10]), /Enter an amount/);
+  assert.equal(moneyCents(" 12.25 "), 1225);
+});
+
 test("a correction can reverse a credit exactly despite legacy rounding noise", () => {
   const result = paymentBalance(100, 100.30000000000001, "-0.30");
   assert.deepEqual(result, { paidAmount: 100, dueAmount: 0 });
