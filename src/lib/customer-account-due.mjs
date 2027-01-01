@@ -12,7 +12,8 @@ export function summarizeCustomerAccounts(accounts, customers = []) {
   const names = new Map(customers.map(customer => [String(customer._id), customer.customerName]));
   const rows = accounts.filter(account => account._id != null && String(account._id) !== "global").map(account => ({
     id: String(account._id),
-    name: names.get(String(account._id)) || account.customerName || "Customer",
+    name: String(names.get(String(account._id)) ?? "").trim() ||
+      String(account.customerName ?? "").trim() || "Customer",
     totalAmount: Math.round((Number(account.totalAmount) || 0) * 100) / 100,
     paidAmount: Math.round((Number(account.paidAmount) || 0) * 100) / 100,
     currentDue: customerAccountDue(account),

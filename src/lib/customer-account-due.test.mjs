@@ -13,6 +13,14 @@ test("outstanding accounts sort by debt and retain names when directory entries 
   ]);
 });
 
+test("blank customer names fall back to the saved label or a readable default", () => {
+  const result = summarizeCustomerAccounts([
+    { _id: "a", totalAmount: 20, customerName: " Shop A " },
+    { _id: "b", totalAmount: 10, customerName: "  " },
+  ], [{ _id: "a", customerName: "  " }]);
+  assert.deepEqual(result.customers.map(row => row.name), ["Shop A", "Customer"]);
+});
+
 test("due uses account sales and partial payments, including opening debt", () => {
   // Period sales of 500 and receipts of 700 would produce -200 net change,
   // but the account still owes 800 from its 1,500 total sales.
