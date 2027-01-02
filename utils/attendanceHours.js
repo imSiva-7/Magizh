@@ -4,7 +4,7 @@ function formatMinutes(minutes) {
 
 export function formatAttendanceHours(hours, { zeroLabel = "0h 00m" } = {}) {
   const minutes = Math.round(Math.max(0, Number(hours) || 0) * 60);
-  return minutes === 0 ? zeroLabel : formatMinutes(minutes);
+  return Number.isFinite(minutes) && minutes > 0 ? formatMinutes(minutes) : zeroLabel;
 }
 
 // An average can contain a partial minute even when each shift uses whole minutes.

@@ -4,6 +4,8 @@ test("decimal hours display as hours and minutes with correct rollover", () => {
   expect(formatAttendanceHours(9.12)).toBe("9h 07m");
   expect(formatAttendanceHours(8.999)).toBe("9h 00m");
   expect(formatAttendanceHours(0)).toBe("0h 00m");
+  expect(formatAttendanceHours(Infinity, { zeroLabel: "—" })).toBe("—");
+  expect(formatAttendanceHours(Number.MAX_VALUE)).toBe("0h 00m");
 });
 
 test("durations ignore seconds on both punches and display averages in hours and minutes", () => {
