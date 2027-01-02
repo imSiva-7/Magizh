@@ -1,7 +1,8 @@
 // Colors describe the metric; they do not imply a change from the prior period.
 export function statNumberTone(label, value) {
   const metric = String(label).trim().toLowerCase();
-  const match = String(value ?? "").replaceAll(",", "").match(/-?\d+(?:\.\d+)?/);
+  const numericText = String(value ?? "").replaceAll(",", "").replace(/[−-]\s*₹\s*/g, "-");
+  const match = numericText.match(/-?\d+(?:\.\d+)?/);
   const amount = match ? Number(match[0]) : null;
   if (amount === 0 || !match) return "neutral";
   if (metric === "net change") return "neutral";
