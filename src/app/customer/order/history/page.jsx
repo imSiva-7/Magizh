@@ -113,6 +113,8 @@ function OrderHistoryContent() {
   const historyRequestRef = useRef(null);
   const { data: session } = useSession();
   const canViewSummary = session?.user?.role === "admin";
+  const [appOnly, setAppOnly] = useState(false);
+  const combined = canViewSummary && !appOnly;
 
   const fetchHistory = useCallback(async () => {
     historyRequestRef.current?.abort();
@@ -124,6 +126,7 @@ function OrderHistoryContent() {
       const params = new URLSearchParams();
       if (filters.startDate) params.append("startDate", filters.startDate);
       if (filters.endDate) params.append("endDate", filters.endDate);
+      if (combined) params.set("includeSwipe", "true");
       if (
         filters.startDate &&
         filters.endDate &&
@@ -150,7 +153,7 @@ function OrderHistoryContent() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [filters, canViewSummary, checkInitialRange]);
+  }, [filters, canViewSummary, checkInitialRange, combined]);
 
   useEffect(() => {
     fetchHistory();
@@ -205,6 +208,27 @@ function OrderHistoryContent() {
     };
 
     const fileName = `orders_${dateRange.start}_to_${dateRange.end}`;
+
+    if (data.orders.some(order => order.summaryOnly)) {
+      const { jsPDF } = await import("jspdf");
+      const { default: autoTable } = await import("jspdf-autotable");
+      const pdf = new jsPDF();
+      pdf.setFontSize(15);
+      pdf.text("Magizh Dairy | Customer order history", 14, 17);
+      pdf.setFontSize(10);
+      pdf.text("Sales summary in INR. Swipe records show invoice totals only.", 14, 25);
+      autoTable(pdf, {
+        startY: 30, head: [["Date", "Customer", "Source / Invoice", "Status", "Amount"]],
+        body: data.orders.map(order => [formatDateForDisplay(order.date), order.customerName,
+          order.swipeSerial ? "Swipe " + order.swipeSerial : order.summaryOnly ? "Swipe" : "Magizh",
+          order.paymentStatus, formatNumberWithCommas(order.totalAmount, 2)]),
+        foot: [["Total", "", "", "", formatNumberWithCommas(totalSales, 2)]],
+        showFoot: "lastPage", columnStyles: { 4: { halign: "right" } },
+        headStyles: { fillColor: [39, 121, 93] },
+      });
+      pdf.save(fileName.replaceAll("/", "-") + ".pdf");
+      return;
+    }
 
     await exportInvoiceToPDF(
       data.orders,
@@ -308,6 +332,19 @@ function OrderHistoryContent() {
         <h1 className={styles.page_title}>Order History</h1>
       </div>
         {canViewSummary && <SwipeStatus onRefresh={fetchHistory} />}
+        {canViewSummary && (
+          <section data-filter="card" aria-label="Order sources">
+            <div role="group" aria-label="Show orders from">
+              <button type="button" data-button="toggle" aria-pressed={combined} onClick={() => setAppOnly(false)}>Swipe + Magizh</button>
+              <button type="button" data-button="toggle" aria-pressed={appOnly} onClick={() => setAppOnly(true)}>Magizh records only</button>
+            </div>
+            {combined && !loading && !loadError && <p>
+              {data.through ? "Swipe invoices through " + formatDateForDisplay(data.through) + ". " : "No saved Swipe coverage for this period. "}
+              Linked orders count once. {data.held > 0 && <>{data.held} possible overlaps or invalid entries excluded. See Magizh records only to check them. </>}
+              Account balances use the Magizh ledger.
+            </p>}
+          </section>
+        )}
 
       {showNewOrder && (
         <NewCustomerOrder
@@ -456,21 +493,21 @@ function OrderHistoryContent() {
               <SummaryStat
                 label="Sales (all time)"
                 metric="Sales"
-                hint="All customer orders"
+                hint="Magizh ledger"
                 tone="amount"
                 value={"₹" + formatStat(customerAccounts?.totalAmount || 0)}
               />
               <SummaryStat
                 label="Paid (all time)"
                 metric="Paid"
-                hint="All customer payments"
+                hint="Magizh ledger"
                 value={"₹" + formatStat(customerAccounts?.paidAmount || 0)}
                 colorClass={summaryStyles.text_green}
               />
               <SummaryStat
                 label="Due (current)"
                 metric="Due"
-                hint="All customers"
+                hint="Magizh ledger"
                 value={"₹" + formatStat(customerAccounts?.dueAmount || 0)}
                 colorClass={summaryStyles.text_red}
               />
@@ -577,13 +614,15 @@ function OrderHistoryContent() {
                       )}
                     </td>
                     <td className={styles.customer_cell}>
-                      <Link
+                      {order.customerId ? <Link
                         href={`/customer/order?customerId=${order.customerId}`}
                         className={styles.customer_name}
                       >
                         {order.customerName}
-                      </Link>
-                      {order.swipeSerial && <div><small>Swipe {order.swipeType === "invoice" ? "bill" : "order"} · {order.swipeSerial}</small></div>}
+                      </Link> : <span className={styles.customer_name}>{order.customerName}</span>}
+                      <div><small>{order.swipeSerial || order.summaryOnly
+                        ? ["Swipe", order.swipeSerial, order.linked && "Linked"].filter(Boolean).join(" · ")
+                        : "Magizh"}</small></div>
                     </td>
                     <td className={styles.total_cell}>
                       ₹
@@ -600,12 +639,12 @@ function OrderHistoryContent() {
                             : styles.status_due
                         }
                       >
-                        {order.paymentStatus === "Paid" ? "Paid" : "Due"}
+                        {order.paymentStatus === "Paid" ? "Paid" : order.paymentStatus === "Partially paid" ? "Partially paid" : "Due"}
                       </span>
                     </td>
                     <AdminSummary>
                       <td className={styles.invoice_cell}>
-                        <button
+                        {order.summaryOnly ? <small>Summary only</small> : <button
                           data-button="table-icon"
                           onClick={() => handleSingleInvoice(order)}
                           className={styles.export_btn_table}
@@ -618,7 +657,7 @@ function OrderHistoryContent() {
                             width={20}
                             height={20}
                           />
-                        </button>
+                        </button>}
                       </td>
                     </AdminSummary>
                     <td className={styles.comment_cell}>

@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb"
+import { combinedHistory } from "@/lib/swipe-order-history.mjs";
+import { getTodayDate } from "@/lib/india-date.mjs";
 
 export async function GET(request) {
   const session = await getServerSession(authOptions);
@@ -11,9 +13,22 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
+    const combined = searchParams.get("includeSwipe") === "true";
+    if (combined && session.user.role !== "admin") {
+      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+    }
+    if (combined && ([startDate, endDate].some(date => date && getTodayDate(date) !== date) ||
+        (startDate && endDate && startDate > endDate))) {
+      return NextResponse.json({ error: "Invalid date range" }, { status: 400 });
+    }
 
     const client = await clientPromise;
     const db = client.db("production");
+    if (combined) {
+      return NextResponse.json(await combinedHistory(db, startDate, endDate), {
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
     const collection = db.collection("orders");
 
     // 1. Build Match Query

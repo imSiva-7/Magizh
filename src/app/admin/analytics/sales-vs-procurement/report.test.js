@@ -25,7 +25,7 @@ test("no verified batch does not imply zero sales", async () => {
 });
 
 test("adds only unmatched orders to saved invoices and retains months with missing entries", async () => {
-  const batch = { _id: "saved", from: "2026-11-01", to: "2027-01-31" };
+  const batch = { _id: "swipeDailyInvoices", base: "saved", from: "2026-11-01", to: "2027-01-31" };
   const store = rows => ({ aggregate: jest.fn(() => ({ toArray: async () => rows })) });
   const invoices = store([{ _id: "2026-11", count: 1, paise: 12345,
     documents: [{ date: "2026-11-01", hash: "h", total: 123.45 }] }]);
@@ -35,12 +35,14 @@ test("adds only unmatched orders to saved invoices and retains months with missi
   ] }) })) };
   const costs = store([{ _id: "2027-01", count: 1, paise: 13000, litres: 3.5 }]);
   const db = { collection: name => ({
+    settings: { findOne: async ({ _id }) => _id.startsWith("swipeCalls:") ? { used: 23 } : null },
     swipe_history_batches: { findOne: async () => batch }, swipe_history: invoices, orders,
   })[name] };
   getInitialSession.mockResolvedValue({ user: { role: "admin" } });
   getDatabase.mockResolvedValue(db);
   getProcurementStore.mockReturnValue(costs);
   const html = renderToStaticMarkup(await SalesComparison());
+  expect(html).toContain("77 of 100 API calls left");
   expect(html).toContain("Dec 2026");
   expect(html).toContain("-₹5.55");
   expect(html).toContain("₹124.45");
@@ -49,7 +51,7 @@ test("adds only unmatched orders to saved invoices and retains months with missi
   const pipeline = invoices.aggregate.mock.calls[0][0];
   const date = { $gte: batch.from, $lte: batch.to };
   expect(orders.find.mock.calls[0][0].date).toEqual(date);
-  expect(pipeline[0].$match).toMatchObject({ type: "invoice", batch: "saved", date,
+  expect(pipeline[0].$match).toMatchObject({ type: "invoice", batch: { $in: ["saved", "swipeDailyInvoices"] }, date,
     "raw.payment_status": { $nin: expect.arrayContaining(["cancelled"]) } });
   expect(JSON.stringify(pipeline)).toContain("$raw.net_amount");
   expect(costs.aggregate.mock.calls[0][0][0]).toEqual({ $match: { date } });

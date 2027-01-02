@@ -17,6 +17,28 @@ test.beforeEach(async ({ context, baseURL }) => {
   await context.addCookies([{ name: "next-auth.session-token", value: token, domain, path: "/" }, { name: "__Secure-next-auth.session-token", value: token, domain, path: "/", secure: true }]);
 });
 
+test("customer history combines saved Swipe invoices with app orders and exports the displayed summary", async ({ page }) => {
+  await mockData(page);
+  await page.route("**/api/customer/order/history?*", route => {
+    if (!new URL(route.request().url()).searchParams.has("includeSwipe")) return route.fallback();
+    return route.fulfill({ json: {
+      orders: [...orders, { _id: "swipe:h", date: today, customerName: "Swipe Shop", source: "swipe",
+        swipeSerial: "INV-99", summaryOnly: true, paymentStatus: "Partially paid", paidAmount: 20, totalAmount: 50 }],
+      summary: { totalAmount: 400, orderCount: 3 }, held: 1, through: today,
+    } });
+  });
+  await page.goto("/customer/order/history");
+  const row = page.getByRole("row").filter({ hasText: "INV-99" });
+  await expect(row).toContainText("Partially paid");
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(row.getByRole("link")).toHaveCount(0);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export as PDF" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/\.pdf$/);
+  await page.getByRole("button", { name: "Magizh records only" }).click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText("2 orders found")).toBeVisible();
+});
+
 async function mockData(page, fail = false) {
   let failed = false;
   await page.route("**/api/**", async route => {

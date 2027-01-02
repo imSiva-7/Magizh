@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import SwipeBudget from "./SwipeBudget";
 
 export default function SwipeStatus({ onRefresh }) {
   const [status, setStatus] = useState(null);
@@ -43,14 +44,7 @@ export default function SwipeStatus({ onRefresh }) {
   }, [status?.enabled, busy, retry]);
 
   if (!status) return error ? <p role="alert">Swipe status unavailable. <button type="button" onClick={load}>Retry</button></p> : null;
-  if (!status.enabled) return (
-    <details data-filter="card">
-      <summary>Swipe sync is off</summary>
-      {!status.tokenConfigured && <p>Set SWIPE_API_TOKEN in Vercel Production.</p>}
-      {!status.switchEnabled && <p>Set SWIPE_SYNC_ENABLED to true in Vercel Production.</p>}
-      <p>Redeploy after saving. Orders created while sync is off need to be sent individually.</p>
-    </details>
-  );
+  if (!status.enabled) return status.daily ? <SwipeBudget status={status.daily} /> : null;
   return (
     <details data-filter="card" onToggle={event => { if (event.currentTarget.open) load(); }}>
       <summary>Swipe · {status.pending} pending · {status.review} need review{status.scan?.error && " · Check failed"}</summary>

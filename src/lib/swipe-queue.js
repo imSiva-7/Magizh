@@ -1,7 +1,8 @@
 import { documentTypes } from "@/lib/swipe-documents";
 
 export function swipeEnabled() {
-  return process.env.SWIPE_SYNC_ENABLED === "true" && Boolean(process.env.SWIPE_API_TOKEN);
+  // A legacy enable flag alone must not start per-order calls in daily mode.
+  return process.env.SWIPE_SYNC_MODE === "full" && process.env.SWIPE_SYNC_ENABLED === "true" && Boolean(process.env.SWIPE_API_TOKEN);
 }
 
 export function incomingJob(type, hash, serial, baseline = false) {

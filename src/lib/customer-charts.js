@@ -10,7 +10,9 @@ export function customerDaily(records = []) {
     const row = days.get(date), amount = numeric(order.totalAmount);
     row.orders++;
     row.amount += amount;
-    row[order.paymentStatus === "Paid" ? "paid" : "due"] += amount;
+    const paid = order.summaryOnly ? numeric(order.paidAmount) : order.paymentStatus === "Paid" ? amount : 0;
+    row.paid += paid;
+    row.due += amount - paid;
   }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -1,6 +1,18 @@
 # Swipe customer sales
 
-Sync is off by default. New documents and optional linked document edits are supported. Cancellations, historical backfills, separate payment events and supplier purchases are outside its scope.
+## Daily invoice summaries (default)
+
+The Vercel job at `/api/cron/swipe-daily` is scheduled for 18:25 UTC (11:55 PM India). Configure `CRON_SECRET`, `MONGODB_URI` and `SWIPE_API_TOKEN` on the server. Keep `SWIPE_SYNC_ENABLED` off. A local scheduler can use `node --env-file=.env.local scripts/swipe-daily.mjs` at the same time. The database accepts one attempt per India evening across both schedulers. A delayed morning run belongs to the previous evening.
+
+The first scan starts after the last verified historical import, or yesterday if none exists. Subsequent scans include the previous successful date through the requested evening. Older backdated changes and deletions can be missed. A failed scan leaves the previous coverage intact for the next scheduled attempt. Only complete pages are published, keyed by invoice hash. The Sales vs Procurement dashboard reconciles them with app orders. Order History shows the sync status. No detailed orders, stock adjustments, payments or outbound invoices are created by this job.
+
+The estimate in Order History and Sales vs Procurement uses the monthly `settings` record `swipeCalls:YYYY-MM`. Each list page reserves one call before sending, including failures. A new India calendar month starts a fresh allowance. The daily job stops at 90 of 100 calls. Activity outside the job is only included when recorded separately. The provider may enforce a lower remaining allowance.
+
+The admin Customer Order History page uses the same saved invoices and duplicate checks as Sales vs Procurement. Its selected-period amounts include GST. Switch to Magizh records only for original app entries and itemized PDFs. Summary-only records cannot be edited or billed from this screen. Customer ledgers and stock are unchanged.
+
+## Optional full two-way sync
+
+The following instructions apply only when `SWIPE_SYNC_MODE=full` and `SWIPE_SYNC_ENABLED=true`. This replaces the daily job and makes additional unmetered per-order calls. Leave this mode off for the 100-call plan.
 
 ## Setup
 

@@ -4,6 +4,26 @@ const paise = amount => Math.round(Number(amount) * 100);
 const day = date => Date.parse(date) / 86400000;
 const sameAmount = (invoice, gross) => Math.abs(invoice.gross - gross) <= 100;
 
+export const activeOrders = {
+  status: { $nin: ["cancelled", "canceled", "deleted"] },
+  cancelled: { $ne: true }, deleted: { $ne: true },
+};
+
+export function latestSalesBatch(db) {
+  return db.collection("swipe_history_batches").findOne(
+    { $or: [{ verifiedAt: { $exists: true } }, { _id: "swipeDailyInvoices", lastSuccess: { $exists: true } }] },
+    { sort: { to: -1, lastSuccess: -1 } }
+  );
+}
+
+export function invoiceFilter(batch) {
+  return {
+    batch: batch.base ? { $in: [batch.base, batch._id] } : batch._id,
+    date: { $gte: batch.from, $lte: batch.to }, type: "invoice",
+    "raw.payment_status": { $nin: ["cancelled", "canceled"] },
+  };
+}
+
 // These hints can hold an order for review, never merge customer accounts.
 function similar(a, b) {
   if (!a || !b) return false;
@@ -13,12 +33,12 @@ function similar(a, b) {
 }
 
 export function reconcile(invoices, orders) {
-  const hashes = new Set(), serials = new Set(), references = new Set();
+  const hashes = new Map(), serials = new Map(), references = new Map();
   const byDay = new Map();
   for (const invoice of invoices) {
-    if (invoice.hash) hashes.add(invoice.hash);
-    if (invoice.serial) serials.add(key(invoice.serial));
-    if (invoice.reference) references.add(key(invoice.reference));
+    if (invoice.hash) hashes.set(invoice.hash, invoice);
+    if (invoice.serial) serials.set(key(invoice.serial), invoice);
+    if (invoice.reference) references.set(key(invoice.reference), invoice);
     const date = day(invoice.date);
     if (!byDay.has(date)) byDay.set(date, []);
     byDay.get(date).push({ ...invoice, gross: paise(invoice.total), name: nameKey(invoice.name) });
@@ -47,10 +67,10 @@ export function reconcile(invoices, orders) {
     const hold = (reason, candidate) => ({
       ...base, reason, candidate: String(candidate ?? ""), customer: String(order.customerName ?? ""), gross,
     });
-    if (order.source === "swipe" || hashes.has(order.swipeHash) ||
-        references.has("magizh-" + key(id)) || references.has(key(id)) ||
-        serials.has(key(order.swipeSerial)) || serials.has(key(order.invoiceNumber))) {
-      return { ...base, linked: true };
+    const match = hashes.get(order.swipeHash) || references.get("magizh-" + key(id)) ||
+      references.get(key(id)) || serials.get(key(order.swipeSerial)) || serials.get(key(order.invoiceNumber));
+    if (order.source === "swipe" || match) {
+      return { ...base, linked: true, matchedHash: match?.hash };
     }
     if (order.swipeHash || order.swipeSerial || order.swipeReference != null) return hold("Swipe link outside saved invoices");
     if (!Number.isSafeInteger(gross) || gross <= 0 || !Number.isFinite(rate) || rate < 0 || rate > 100) {

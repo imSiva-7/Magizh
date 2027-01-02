@@ -4,6 +4,7 @@ import { swipeEnabled, enqueueOrder } from "@/lib/swipe-queue";
 import { ObjectId } from "mongodb";
 import { withCustomerTransaction } from "@/lib/customer-transaction.mjs";
 import { drainSwipe } from "@/lib/swipe-sync";
+import { dailyStatus } from "@/lib/swipe-daily.mjs";
 import { editsEnabled } from "@/lib/swipe-edits";
 
 export const maxDuration = 45;
@@ -12,9 +13,8 @@ export async function GET() {
   const denied = await requireAdmin();
   if (denied) return denied;
   if (!swipeEnabled()) return Response.json({
-    enabled: false, tokenConfigured: Boolean(process.env.SWIPE_API_TOKEN?.trim()),
-    switchEnabled: process.env.SWIPE_SYNC_ENABLED === "true",
-  });
+    enabled: false, daily: await dailyStatus(await getDatabase()),
+  }, { headers: { "Cache-Control": "no-store" } });
   const db = await getDatabase();
   const jobs = db.collection("swipe_jobs");
   const pending = await jobs.countDocuments({ state: { $in: ["queued", "running"] } });

@@ -67,7 +67,7 @@ function fixture() {
 }
 
 beforeEach(() => {
-  process.env = { ...original, SWIPE_SYNC_ENABLED: "true", SWIPE_API_TOKEN: "fake",
+  process.env = { ...original, SWIPE_SYNC_MODE: "full", SWIPE_SYNC_ENABLED: "true", SWIPE_API_TOKEN: "fake",
     SWIPE_WEBHOOK_SECRET: "test", SWIPE_DEDUCT_STOCK: "false", SWIPE_OUTBOUND_TYPE: "invoice" };
   global.fetch = jest.fn();
   jest.clearAllMocks();

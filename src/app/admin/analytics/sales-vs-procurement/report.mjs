@@ -1,5 +1,5 @@
 import { getProcurementStore } from "../../../../lib/supplier-procurements.mjs";
-import { reconcile } from "./reconcile.mjs";
+import { reconcile, latestSalesBatch, invoiceFilter, activeOrders } from "../../../../lib/swipe-reconcile.mjs";
 
 // Keep decimal precision until each month's totals are expressed in paise.
 function monthly(store, match, amount, volume) {
@@ -27,21 +27,13 @@ function monthly(store, match, amount, volume) {
 }
 
 export async function loadComparison(db) {
-  const batch = await db.collection("swipe_history_batches").findOne(
-    { verifiedAt: { $exists: true } }, { sort: { to: -1, verifiedAt: -1 } }
-  );
+  const batch = await latestSalesBatch(db);
   if (!batch) return [];
   const date = { $gte: batch.from, $lte: batch.to };
   const [sales, costs, orders] = await Promise.all([
-    monthly(db.collection("swipe_history"), {
-      batch: batch._id, date, type: "invoice",
-      "raw.payment_status": { $nin: ["cancelled", "canceled"] },
-    }, "$raw.net_amount"),
+    monthly(db.collection("swipe_history"), invoiceFilter(batch), "$raw.net_amount"),
     monthly(getProcurementStore(db), { date }, "$totalAmount", "$milkQuantity"),
-    db.collection("orders").find({
-      date, status: { $nin: ["cancelled", "canceled", "deleted"] },
-      cancelled: { $ne: true }, deleted: { $ne: true },
-    }, { projection: {
+    db.collection("orders").find({ date, ...activeOrders }, { projection: {
       date: 1, customerId: 1, customerName: 1, totalAmount: 1, gstRate: 1,
       source: 1, swipeHash: 1, swipeSerial: 1, swipeReference: 1, swipePartyId: 1, invoiceNumber: 1,
     } }).sort({ date: 1, _id: 1 }).toArray(),

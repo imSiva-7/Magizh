@@ -1,4 +1,4 @@
-import { reconcile } from "./reconcile.mjs";
+import { reconcile } from "@/lib/swipe-reconcile.mjs";
 
 const invoice = { date: "2026-12-01", hash: "abc", serial: "MD-5", reference: "Magizh-42", total: 105, name: "A. Dairy" };
 const order = { _id: "1", date: "2026-12-01", customerName: "Other", totalAmount: 210 };
